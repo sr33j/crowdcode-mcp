@@ -626,6 +626,13 @@ export async function startServer(): Promise<void> {
   const preferences = new Preferences();
   const server = buildServer({ engine, upstream, preferences });
   await server.connect(new StdioServerTransport());
+  // MCP stdio shutdown: the host closes our stdin and waits for us to exit.
+  // An open backend connection would otherwise keep this process alive, and
+  // under `npx` (npm 10) the host's later SIGTERM reaches npx, not us, so we
+  // were orphaned and kept the host's pipe open. Pending paid-call records
+  // stay on disk for the next run.
+  process.stdin.once("end", () => process.exit(0));
+  process.stdin.once("close", () => process.exit(0));
   if ((await new Preferences().status()).enabled) void warnOnToolDrift(upstream);
   startObservationLoop(config.backendUrl, () => preferences.status().then((s) => s.enabled));
 }

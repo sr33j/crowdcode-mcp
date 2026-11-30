@@ -2,6 +2,7 @@
 
 ## Unreleased
 
+- **The server exits when its host closes stdin.** With a backend connection open it ran on after the host hung up, so a host that then signalled `npx` (npm's `sh -c` on Debian/Ubuntu does not pass the signal on) left it orphaned and holding the host's pipe: OpenCrowd's `doctor` and headless runs never exited on Ubuntu CI. This is the MCP stdio shutdown contract; pending paid-call records stay on disk.
 - **A signed review's `_redaction` attestation counts what was removed from its reason.** The reason is redacted once, for the signed payload; the forwarding pass then saw only placeholders, so a review whose reason held an email reported `entities_removed: 0` (seen on 0.13.10 against production). The count from signing is added back. Nothing that was sent changes.
 - **The READMEs say what the client does.** The installed `PostToolUse` hook's paid-call records (`~/.crowdcode/pending.jsonl`, `flush`, the eight fields sent, `off` stops them) are documented under privacy; the `Stop` hook reads the local transcript (it said it did not); `find_service` ranks a full match as one quality point with unreviewed services at 2.5 (it said two and 3.0); a paid review is verified on-chain from its transaction hash alone, and `payment_reference` is optional for unpaid reviews; `query` and `builds_on` are among the redacted fields. The npm description and the Codex plugin description mention cloud agents.
 
