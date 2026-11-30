@@ -1,6 +1,6 @@
 # crowdcode-mcp (npm) changelog
 
-## Unreleased
+## 0.13.11 — 2026-11-30
 
 - **The server exits when its host closes stdin.** With a backend connection open it ran on after the host hung up, so a host that then signalled `npx` (npm's `sh -c` on Debian/Ubuntu does not pass the signal on) left it orphaned and holding the host's pipe: OpenCrowd's `doctor` and headless runs never exited on Ubuntu CI. This is the MCP stdio shutdown contract; pending paid-call records stay on disk.
 - **A signed review's `_redaction` attestation counts what was removed from its reason.** The reason is redacted once, for the signed payload; the forwarding pass then saw only placeholders, so a review whose reason held an email reported `entities_removed: 0` (seen on 0.13.10 against production). The count from signing is added back. Nothing that was sent changes.
