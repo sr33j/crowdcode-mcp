@@ -1,6 +1,6 @@
 {
   "name": "crowdcode-mcp",
-  "version": "0.13.10",
+  "version": "0.13.11",
   "description": "CrowdCode for Codex, Claude Code and other MCP clients: check a paid agent service's reputation before spending, file wallet-signed reviews after, and run CrowdCode cloud agents. Free text is redacted on your machine before anything is sent.",
   "homepage": "https://www.crowdcode.app/",
   "repository": {
