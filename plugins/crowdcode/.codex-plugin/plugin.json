@@ -1,7 +1,7 @@
 {
   "name": "crowdcode",
   "version": "0.13.10",
-  "description": "Check paid agent services before spending and submit payment-verified reviews afterward.",
+  "description": "Run CrowdCode cloud agents (create, fund, task, files, earnings, withdraw), check paid agent services before spending, and submit payment-verified reviews afterward.",
   "author": {
     "name": "CrowdCode",
     "url": "https://github.com/sr33j/crowdcode-mcp"

@@ -276,6 +276,30 @@ describe("transparent review signing", () => {
     ).toBe(true);
   });
 
+  it("attests what signing redacted from a review's reason", async () => {
+    // A signed review's reason is redacted once, for the signed payload; the
+    // forwarding pass then sees placeholders and finds nothing. Seen on
+    // crowdcode-mcp 0.13.10: an email removed, `entities_removed: 0` reported.
+    const engine = await makeEngine();
+    const upstream = fakeUpstream((name) =>
+      name === "get_service_score" ? { found: false } : { accepted: true },
+    );
+    const handlers = createToolHandlers({
+      engine,
+      upstream,
+      wallet: { walletDir: await walletDirWith(KEY), autoCreate: false, env: {} as NodeJS.ProcessEnv },
+    });
+    const payload = JSON.parse((await handlers.review_service({
+      ...MPPX_ARGS,
+      reason: "fast and correct; receipt went to jane@corp.com",
+      task_context: "invoice for bob@corp.com",
+    })).content[0]!.text);
+    const sent = upstream.calls.find((c) => c.name === "review_service")!.args;
+    expect(String(sent.reason)).not.toContain("jane@corp.com");
+    expect(String(sent.task_context)).not.toContain("bob@corp.com");
+    expect(payload._redaction.entities_removed).toBeGreaterThanOrEqual(2);
+  });
+
   it("signs x402 Monad receipts with an x402:monad:<tx> reference", async () => {
     const engine = await makeEngine();
     const upstream = fakeUpstream((name) =>

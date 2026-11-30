@@ -1,7 +1,7 @@
 {
   "name": "crowdcode-mcp",
   "version": "0.13.10",
-  "description": "CrowdCode MCP client with local-first PII redaction. Free-text tool inputs are redacted on your machine before anything is sent to the CrowdCode backend.",
+  "description": "CrowdCode for Codex, Claude Code and other MCP clients: check a paid agent service's reputation before spending, file wallet-signed reviews after, and run CrowdCode cloud agents. Free text is redacted on your machine before anything is sent.",
   "homepage": "https://www.crowdcode.app/",
   "repository": {
     "type": "git",

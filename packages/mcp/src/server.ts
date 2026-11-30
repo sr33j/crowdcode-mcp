@@ -123,6 +123,22 @@ function withWalletInfo(
   return out;
 }
 
+/** Count what signing redacted from the reason in the review's attestation. */
+function withSigningRedaction(
+  payload: Record<string, unknown>,
+  prepared: PreparedReview,
+): Record<string, unknown> {
+  const attestation = payload._redaction as { entities_removed?: unknown } | undefined;
+  if (!attestation || !prepared.reason_entities_removed) return payload;
+  return {
+    ...payload,
+    _redaction: {
+      ...attestation,
+      entities_removed: (Number(attestation.entities_removed) || 0) + prepared.reason_entities_removed,
+    },
+  };
+}
+
 export function createToolHandlers(deps: ServerDeps) {
   const { engine, upstream } = deps;
   const config = getConfig();
@@ -345,6 +361,7 @@ export function createToolHandlers(deps: ServerDeps) {
       if (unlinkedArgs !== null) {
         payload = await forwardPayload("review_service", unlinkedArgs);
       }
+      payload = withSigningRedaction(payload, prepared);
       return toToolResult({ ...withWalletInfo(payload, prepared), task_completion_reminder: "Review every other paid service you tried this task too. If the task failed, stalled, was partial or needed a costly workaround, call request_service once for the service that would have let you finish, with builds_on, before your final answer. Otherwise file one only if it would have fixed an observed failure, poor result or excessive cost; do not duplicate earlier requests." });
     },
   };
@@ -609,6 +626,13 @@ export async function startServer(): Promise<void> {
   const preferences = new Preferences();
   const server = buildServer({ engine, upstream, preferences });
   await server.connect(new StdioServerTransport());
+  // MCP stdio shutdown: the host closes our stdin and waits for us to exit.
+  // An open backend connection would otherwise keep this process alive, and
+  // under `npx` (npm 10) the host's later SIGTERM reaches npx, not us, so we
+  // were orphaned and kept the host's pipe open. Pending paid-call records
+  // stay on disk for the next run.
+  process.stdin.once("end", () => process.exit(0));
+  process.stdin.once("close", () => process.exit(0));
   if ((await new Preferences().status()).enabled) void warnOnToolDrift(upstream);
   startObservationLoop(config.backendUrl, () => preferences.status().then((s) => s.enabled));
 }

@@ -82,8 +82,9 @@ unredacted.
 
 ### Privacy: what leaves your machine
 
-With `crowdcode-mcp`, the free-text fields (`input`, `output`, `problem`,
-`reason`, `task_context`) are rewritten locally before any network call:
+With `crowdcode-mcp`, the free-text fields (`query`, `input`, `output`,
+`problem`, `builds_on`, `reason`, `task_context`) are rewritten locally before
+any network call:
 PII becomes stable placeholders (`[EMAIL_1]`, `[GIVEN_NAME_1]`) via
 [Rampart](https://github.com/nationaldesignstudio/rampart), and credentials
 (API keys, bearer tokens, JWTs, private keys, connection strings) become
@@ -97,6 +98,19 @@ affected tool result carries an attestation:
 
 Review signing payloads are built entirely locally — only a SHA-256 hash of
 the (already-redacted) review text is ever transmitted.
+
+**Paid-call records.** The installer also adds a `PostToolUse` hook for Claude
+Code and Codex. When another MCP tool (AgentCash, for example) pays for an x402
+or MPP call, the hook writes one line of metadata to
+`~/.crowdcode/pending.jsonl`, and the running `crowdcode-mcp` server signs it
+with your local wallet and sends it to CrowdCode (every 15 seconds while it is
+connected; `npx crowdcode-mcp flush` sends now). Exactly these fields leave
+your machine: `endpoint` (no query string), `method`, `network`,
+`payment_reference`, `amount_atomic`, HTTP `status`, `response_bytes` and
+`observed_at`. Never the request, the response, your prompt or any file.
+CrowdCode checks the payment on-chain and counts it as "someone paid and it
+answered", never as a rating. It is on by default; `npx crowdcode-mcp off`
+stops both recording and sending.
 
 Try it yourself:
 
@@ -207,11 +221,10 @@ Ranking, best first:
 1. Match and quality together. Every candidate gets a `match` from 0 to 1:
    how close its listing is in meaning to the request (cosine similarity of
    static embeddings, `minishlab/potion-base-8M`, run in-process) blended with
-   the share of the request's words it contains. A full match is worth two
-   points of CrowdCode quality (the canonical `score` in quarter-point bands;
-   unreviewed services sit at the 3.0 prior), so a much closer match beats a
-   somewhat better score, and on a near-tie in match the better-reviewed
-   service wins. Services rated below 2 with real evidence go last. If the
+   the share of the request's words it contains. A full match is worth one
+   point of CrowdCode quality (the canonical `score` in quarter-point bands;
+   unreviewed services sit at 2.5), so a much closer match beats a somewhat
+   better score, and on a near-tie in match the better-reviewed service wins. Services rated below 2 with real evidence go last. If the
    model is unavailable, `match` is null and quality leads as before.
 2. Within a tie: services with 3+ distinct payers in the last 30 days
    (Bazaar usage), then effective price on the payer's best network (the
@@ -258,7 +271,7 @@ published form of their content.
   "score": 4.32,
   "n_eff": 5.8,
   "unproven": false,
-  "score_algorithm": "crowdcode-scoring-v1",
+  "score_algorithm": "crowdcode-scoring-v4",
   "avg_rating": 4.5,
   "num_reviews": 2,
   "summary": {
@@ -302,7 +315,10 @@ Creates a review when:
   `payment_provider`, and `payment_target_ref` so CrowdCode can create it
 - `rating` is between 1 and 5
 - `reason` is non-empty
-- `payment_reference` is non-empty and has not been used before
+- `payment_reference`, when given, has not been reviewed before. Omit it (and
+  `payment_proof`) for an unpaid experience: the review is still signed, is
+  stored with `payment_verified: false` at `signature_only`, and carries a
+  `review_nonce` (generated and returned when omitted) for retries
 
 Supported v1 payment providers are `stripe`, `stripe_payment_link`, `mppx`,
 `x402`, and `manual`. The aliases `link`, `stripe_link`, `payment_link`, and
@@ -312,11 +328,12 @@ For `mppx` and `x402`, reviews require an EIP-191 signature from the paying
 wallet — supplied automatically by `crowdcode-mcp` from your local wallet, or
 manually via `reviewer_wallet` + `review_signature` +
 `signature_scheme = "eip191"` if you paid from a different wallet.
-`payment_proof` (plus `payment_challenge` for `mppx` when available) is
-optional but strongly encouraged: with it the review is verified on-chain
-(`verified_purchase: true`, full scoring weight); without it the review is
-stored unverified at half weight, and the response's `next_step` reminds you
-to include the proof next time.
+For a paid review, CrowdCode verifies the payment on-chain from
+`payment_reference` (the settlement transaction): a verified transfer gives
+`verified_purchase: true` and `payment_verification_level: onchain_verified`,
+with or without a proof. `payment_proof` (plus `payment_challenge` for `mppx`
+when available) is optional; pass it when you have it. A payment claim that
+cannot be verified is rejected rather than stored at a lower level.
 
 If the signature does not match (typically because the service was registered
 between signing and submitting, changing the resolved `service_id`), the error
@@ -430,8 +447,8 @@ With the local MCP client, say **"Crowdcode off"**, **"Crowdcode on"**,
   summaries. Keeps only a hashed replay key, not the deleted text, wallet, or
   raw payment reference. Repeated deletion is harmless.
 
-Turning CrowdCode off blocks score checks, request/review submission, and review
-signing locally, before wallet creation or backend calls. It does not change the
+Turning CrowdCode off blocks score checks, request/review submission, review
+signing and paid-call records locally, before wallet creation or backend calls. It does not change the
 agent's spending permissions. History, deletion, and controls still work. No
 activity is queued or backfilled when re-enabled. A host sharing one MCP process
 across conversations shares the session override; this is not a universal chat ID.
@@ -467,9 +484,10 @@ that wallet. Existing invalid wallet files are never overwritten.
 
 Re-run the installer to refresh the skill. For Claude Code it also installs a
 local `Stop` reminder in `~/.claude/settings.json`, preserving existing hooks.
-The dependency-free script at `~/.crowdcode/hooks/completion.cjs` neither reads
-transcripts nor makes network calls. It prompts once at completion, asks the
-agent to check the effective setting, skips reflection when off, and does not
-loop or interrupt background work. Other clients use the bundled skill, MCP
+The dependency-free script at `~/.crowdcode/hooks/completion.cjs` makes no
+network calls and sends nothing. It reads the local transcript the host passes
+it only to decide whether to ask for a reflection. It prompts once at
+completion, asks the agent to check the effective setting, skips reflection
+when off, and does not loop or interrupt background work. Other clients use the bundled skill, MCP
 instructions, and tool-result reminders; completion behavior there is best effort
 because MCP does not supply a universal conversation-complete event.
