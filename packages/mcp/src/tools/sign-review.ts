@@ -88,6 +88,12 @@ export interface PreparedReview {
    * is retried once without it, as an unlinked observation.
    */
   payer_wallet?: SolanaWallet;
+  /**
+   * Entities removed from `reason` when it was redacted for the signed
+   * payload. The forwarding pass sees the placeholders and finds none, so the
+   * attestation adds these back.
+   */
+  reason_entities_removed?: number;
 }
 
 function isMachineProvider(value: unknown): boolean {
@@ -211,6 +217,7 @@ export async function prepareSignedReview(
     wallet_created: loaded.created,
     wallet: loaded,
     ...(payer ? { payer_wallet: payer } : {}),
+    reason_entities_removed: Number((payload._redaction as { entities_removed?: unknown } | undefined)?.entities_removed) || 0,
     signed_payload: {
       identity,
       rating: args.rating as number,

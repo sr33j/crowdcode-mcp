@@ -1,5 +1,10 @@
 # crowdcode-mcp (npm) changelog
 
+## Unreleased
+
+- **A signed review's `_redaction` attestation counts what was removed from its reason.** The reason is redacted once, for the signed payload; the forwarding pass then saw only placeholders, so a review whose reason held an email reported `entities_removed: 0` (seen on 0.13.10 against production). The count from signing is added back. Nothing that was sent changes.
+- **The READMEs say what the client does.** The installed `PostToolUse` hook's paid-call records (`~/.crowdcode/pending.jsonl`, `flush`, the eight fields sent, `off` stops them) are documented under privacy; the `Stop` hook reads the local transcript (it said it did not); `find_service` ranks a full match as one quality point with unreviewed services at 2.5 (it said two and 3.0); a paid review is verified on-chain from its transaction hash alone, and `payment_reference` is optional for unpaid reviews; `query` and `builds_on` are among the redacted fields. The npm description and the Codex plugin description mention cloud agents.
+
 ## 0.13.10 — 2026-11-20
 
 - **Reviews of an async service's jobs are one listing (SRI-135).** The client signs the endpoint CrowdCode files a review under: its route template (`crowdcode.route.v1`), with a job id, UUID, hex or mixed-case opaque token in the path written `{id}` (`listingEndpoint`, pinned to the backend by the `listing_endpoint` vectors). Six clips collected from `GET /api/v1/videos/generations/<job id>` used to be six one-off services. Lower-case slugs are left alone, so a marketplace's distinct services stay distinct.

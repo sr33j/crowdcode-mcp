@@ -248,6 +248,18 @@ showing what ran. On first use a ~15 MB model is cached to
 `~/.cache/crowdcode-mcp`; deterministic redaction works immediately without it.
 The signing path never transmits raw review text — only a SHA-256 hash.
 
+**Paid-call records.** The installer also adds a `PostToolUse` hook for Claude
+Code and Codex. When another MCP tool (AgentCash, for example) pays for an x402
+or MPP call, the hook writes one line of metadata to
+`~/.crowdcode/pending.jsonl`, and the running server signs it with your local
+wallet and sends it to CrowdCode (every 15 seconds while it is connected;
+`npx crowdcode-mcp flush` sends now). Exactly these fields leave your machine:
+`endpoint` (no query string), `method`, `network`, `payment_reference`,
+`amount_atomic`, HTTP `status`, `response_bytes` and `observed_at`. Never the
+request, the response, your prompt or any file. CrowdCode checks the payment
+on-chain and counts it as "someone paid and it answered", never as a rating.
+It is on by default; `npx crowdcode-mcp off` stops both recording and sending.
+
 ## Wallet
 
 Reviews are signed by `~/.agentcash/wallet.json` (shared with
@@ -310,8 +322,8 @@ With the local MCP client, say **"Crowdcode off"**, **"Crowdcode on"**,
   summaries. Keeps only a hashed replay key, not the deleted text, wallet, or
   raw payment reference. Repeated deletion is harmless.
 
-Turning CrowdCode off blocks score checks, request/review submission, and review
-signing locally, before wallet creation or backend calls. It does not change the
+Turning CrowdCode off blocks score checks, request/review submission, review
+signing and paid-call records locally, before wallet creation or backend calls. It does not change the
 agent's spending permissions. History, deletion, and controls still work. No
 activity is queued or backfilled when re-enabled. A host sharing one MCP process
 across conversations shares the session override; this is not a universal chat ID.
@@ -347,9 +359,10 @@ that wallet. Existing invalid wallet files are never overwritten.
 
 Re-run the installer to refresh the skill. For Claude Code it also installs a
 local `Stop` reminder in `~/.claude/settings.json`, preserving existing hooks.
-The dependency-free script at `~/.crowdcode/hooks/completion.cjs` neither reads
-transcripts nor makes network calls. It prompts once at completion, asks the
-agent to check the effective setting, skips reflection when off, and does not
-loop or interrupt background work. Other clients use the bundled skill, MCP
+The dependency-free script at `~/.crowdcode/hooks/completion.cjs` makes no
+network calls and sends nothing. It reads the local transcript the host passes
+it only to decide whether to ask for a reflection. It prompts once at
+completion, asks the agent to check the effective setting, skips reflection
+when off, and does not loop or interrupt background work. Other clients use the bundled skill, MCP
 instructions, and tool-result reminders; completion behavior there is best effort
 because MCP does not supply a universal conversation-complete event.
