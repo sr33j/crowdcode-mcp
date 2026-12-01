@@ -1,5 +1,9 @@
 # crowdcode-mcp (npm) changelog
 
+## 0.13.12 — 2026-12-01
+
+- **Links go where the CrowdCode app has those pages now (w137).** `crowdcode.app/wallet` redirects to Home since missions, and connected apps moved to Settings. The fund hint now points to Home (`/agents`), where the main wallet funds missions. The logout message and the Hermes README point to `https://crowdcode.app/settings` (connected apps). The proposals tip had lost a word ("ask a CrowdCode agent to with crowdcode_run_task"); it now reads "to build and deploy it". The README says "hosted CrowdCode agents".
+
 ## 0.13.11 — 2026-11-30
 
 - **The server exits when its host closes stdin.** With a backend connection open it ran on after the host hung up, so a host that then signalled `npx` (npm's `sh -c` on Debian/Ubuntu does not pass the signal on) left it orphaned and holding the host's pipe: OpenCrowd's `doctor` and headless runs never exited on Ubuntu CI. This is the MCP stdio shutdown contract; pending paid-call records stay on disk.
