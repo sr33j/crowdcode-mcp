@@ -490,3 +490,29 @@ create table if not exists service_request_triage (
 );
 
 alter table service_request_triage enable row level security;
+
+-- CrowdCode's own test traffic stays out of reputation and demand
+-- (supabase/test-traffic.sql, w139): 'test_traffic' reviews are kept but never
+-- counted, summarized or weighed; requests with traffic 'test' are kept for
+-- /admin (triage reason 'test') and never proposed.
+alter table reviews
+  drop constraint if exists reviews_weight_exclusion_check;
+alter table reviews
+  add constraint reviews_weight_exclusion_check
+  check (weight_exclusion is null or weight_exclusion in
+    ('community', 'self_dealing', 'dust_payment', 'unsigned_placeholder',
+     'platform_defect', 'test_traffic'));
+alter table service_requests
+  add column if not exists traffic text;
+do $$
+begin
+  if not exists (select 1 from pg_constraint where conname = 'service_requests_traffic_check') then
+    alter table service_requests add constraint service_requests_traffic_check
+      check (traffic is null or traffic = 'test');
+  end if;
+end $$;
+alter table service_request_triage
+  drop constraint if exists service_request_triage_reason_check;
+alter table service_request_triage
+  add constraint service_request_triage_reason_check
+  check (reason in ('vague', 'internal', 'not_a_service', 'private', 'unplaced', 'test'));

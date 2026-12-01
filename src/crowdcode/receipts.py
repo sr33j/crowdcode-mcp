@@ -151,6 +151,10 @@ class Attestation:
     reviewer_wallet: str | None = None
     receipt_sha256: str | None = None
     attempt_id: str | None = None
+    # `test` when the buyer was CrowdCode's own testing (the gateway decides:
+    # an agent with `internal_at`, or a test or reviewer account), `owner`
+    # otherwise, None on attestations issued before 2026-11-17.
+    traffic: str | None = None
 
 
 def _rejected(reason: str) -> Attestation:
@@ -254,6 +258,9 @@ def verify_attestation(
     reviewer = review.get("reviewer_wallet")
     if not isinstance(reviewer, str) or not re.fullmatch(r"0x[0-9a-f]{40}", reviewer):
         return _rejected("the attestation names no reviewer wallet")
+    traffic = review.get("traffic")
+    if traffic is not None and traffic not in ("test", "owner"):
+        return _rejected("the attestation names an unknown kind of traffic")
 
     return Attestation(
         True,
@@ -274,6 +281,7 @@ def verify_attestation(
         reviewer_wallet=reviewer,
         receipt_sha256=str(review["receipt_sha256"]),
         attempt_id=str(receipt.get("attempt_id") or ""),
+        traffic=traffic,
     )
 
 
@@ -329,9 +337,9 @@ def evaluate_attestation(
     reviewer's EIP-191 signature, so the hash covers what was submitted rather
     than what storage later rewrote.
 
-    The weighting rules themselves live here too: a review of a service the
-    reviewer's own owner is paid by, and a review citing a dust payment, both
-    verify and both carry zero weight.
+    The weighting rules themselves live here too: a review of CrowdCode's own
+    test purchase, a review of a service the reviewer's own owner is paid by,
+    and a review citing a dust payment all verify and carry zero weight.
     """
     # A receipt describes a settled purchase. An unpaid review has none to
     # cite, so citing one is a mismatch, not a free upgrade.
@@ -361,6 +369,10 @@ def evaluate_attestation(
     if reviewer_wallet is None or verified.reviewer_wallet != reviewer_wallet.strip().lower():
         return AttestationOutcome(False, "the gateway receipt was issued for a different reviewer wallet")
 
+    # Our own testing is evidence that a service delivers (reliability counts
+    # it, labelled), never a buyer's vote, and never published as one (w139).
+    if verified.traffic == "test":
+        return AttestationOutcome(True, "verified; CrowdCode's own test traffic", verified, "test_traffic")
     # Hosted services know both sides of a sale, so an owner reviewing a
     # service its own agent is paid by is not independent evidence.
     if verified.payee_owner_ref is not None and verified.payee_owner_ref == verified.owner_ref:

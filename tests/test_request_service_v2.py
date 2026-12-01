@@ -599,3 +599,41 @@ def test_a_spent_budget_keeps_the_last_proposals_and_fails_no_job(daily, monkeyp
     monkeypatch.setattr(proposals, "_chat_json", spent)
     cron.run_service_proposals(NOW)  # does not raise: the cron run stays green
     assert server_mod._service_proposals_payload()["proposals"] == []
+
+
+# --- w139: our own test traffic is never demand -------------------------------
+
+def test_a_request_from_our_own_testing_is_stored_but_never_proposed(hosted, monkeypatch):  # noqa: F811
+    conn, _ = hosted
+    monkeypatch.setattr(server_mod, "screen_request", lambda fields: request_screen.ScreenResult("accept"))
+    result = server_mod.request_service(**GOOD, **EXTRAS, requester_wallet=WALLET, traffic="test")
+    assert result["accepted"], result
+    # Only "test" is kept: anything else a caller sends is no label at all.
+    other = server_mod.request_service(**{**GOOD, "problem": GOOD["problem"] + " again"}, **EXTRAS,
+                                       requester_wallet="0x" + "5b" * 20, traffic="owner")
+    assert other["accepted"], other
+    assert [r["traffic"] for r in conn.execute("select traffic from service_requests order by id").fetchall()] == ["test", None]
+
+    rows = [{**_row(301, 0.05), "traffic": "test"}, {**_row(302, 0.2), "traffic": None}]
+    monkeypatch.setenv("DATABASE_URL", "postgresql://unused")
+    monkeypatch.setenv("OPENAI_API_KEY", "test-key")
+    monkeypatch.setattr(proposals, "fetch_requests", lambda conn: rows)
+    monkeypatch.setattr(proposals, "load_previous", lambda conn: (None, {}, {}))
+    monkeypatch.setattr(proposals, "redact_texts", lambda texts, **_: texts)
+    seen = []
+    monkeypatch.setattr(proposals, "propose_services", lambda items: seen.extend(items) or {"proposals": [_proposal("DNS", [302])]})
+
+    class Conn:
+        def __enter__(self): return self
+        def __exit__(self, *a): return False
+    payload = proposals.generate(NOW, lambda: Conn())
+    assert [item["id"] for item in seen] == [302]
+    # Not in any public count; in /admin under its own reason.
+    assert payload["source_request_count"] == 1
+    assert "test" not in payload["hidden_reasons"]
+    assert payload["_triage"][301]["reason"] == "test"
+
+    # A pass with only our own requests publishes nothing and still records them.
+    monkeypatch.setattr(proposals, "fetch_requests", lambda conn: rows[:1])
+    empty = proposals.generate(NOW, lambda: Conn())
+    assert empty["source_request_count"] == 0 and empty["_triage"][301]["reason"] == "test"

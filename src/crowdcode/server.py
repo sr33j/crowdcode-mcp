@@ -267,6 +267,7 @@ def request_service(
     frequency: str | None = None,
     capability: str | None = None,
     requester_wallet: str | None = None,
+    traffic: str | None = None,
 ) -> dict[str, Any]:
     """Record a concrete paid service that would have fixed an observed failure,
     a poor result, or excessive cost in a real task.
@@ -291,7 +292,9 @@ def request_service(
     private data. If nothing qualifies, submit nothing. Requests stay private:
     CrowdCode publishes only aggregated, generalized proposals.
     requester_wallet is attached by the local client. Older clients' `kind`
-    and `unlocks` are ignored.
+    and `unlocks` are ignored. traffic is attached by CrowdCode's hosted
+    gateway: "test" marks its own testing, which is kept but never counted
+    as demand.
     """
     fields, error = validate_request_fields(input, output, problem, price_per_call)
     if fields is None:
@@ -391,9 +394,9 @@ def request_service(
             insert into service_requests (
               request_input, request_output, request_problem, price_per_call_usd,
               fields_source, requester_id, requester_wallet, redacted_at,
-              builds_on, frequency, capability, screen_verdict, screened_at
+              builds_on, frequency, capability, screen_verdict, screened_at, traffic
             )
-            values (%s, %s, %s, %s, 'agent', %s, %s, %s, %s, %s, %s, %s, %s)
+            values (%s, %s, %s, %s, 'agent', %s, %s, %s, %s, %s, %s, %s, %s, %s)
             returning id
             """,
             (
@@ -407,6 +410,9 @@ def request_service(
                 extras.capability,
                 screen.verdict,
                 utc_now(),
+                # Unsigned, and only ever a demotion: a caller that says "test"
+                # keeps its own request out of the demand it would have joined.
+                "test" if traffic == "test" else None,
             ),
         ).fetchone()
         conn.commit()
