@@ -540,3 +540,95 @@ def test_a_collect_step_is_filed_under_its_submit_endpoint_when_the_gateway_pair
                                       reviewer_wallet=agent.address))
     assert sideways["accepted"] is False
     assert "different service endpoint" in sideways["reason"]
+
+
+# --- w139: our own test traffic -------------------------------------------
+
+
+def test_our_own_test_purchase_never_moves_a_public_score(hosted):
+    """The nightly suite bought the same search every night and its judged
+    5-star review was a seeded owner's vote (w139). A purchase the gateway
+    signs as `traffic: "test"` is kept, and moves no score, count or average."""
+    conn, review = hosted
+    nightly = wallet("42")
+    for n, seed in enumerate(("d1", "d2", "d3")):
+        tx = tx_hash(seed)
+        rec = receipt(tx=tx, attempt_id=f"{n + 4}{n + 4}{n + 4}{n + 4}4444-4444-4444-a444-444444444444")
+        result = review(wallet=nightly, tx=tx, rating=5,
+                        att=attestation(rec, reviewer_wallet=nightly.address, rating=5, traffic="test"))
+        assert result["accepted"] is True, result
+        assert result["weight_exclusion"] == "test_traffic"
+        assert result["counts_towards_ranking"] is False
+    # Kept verbatim, for /admin and re-verification.
+    assert conn.execute("select count(*)::int as n from reviews where weight_exclusion = 'test_traffic'").fetchone()["n"] == 3
+    score = server_mod.get_service_score(api_endpoint=ENDPOINT)
+    assert score["num_reviews"] == 0 and score["num_weighted_reviews"] == 0
+    assert score["avg_rating"] is None
+    assert score["n_eff"] == 0.0 and score["score"] == 2.5
+    # The owners' own purchases still count, labelled or not.
+    owner = wallet("43")
+    tx = tx_hash("d9")
+    ok = review(wallet=owner, tx=tx, rating=3,
+                att=attestation(receipt(tx=tx, owner_ref=SEED_OWNER, attempt_id="99999999-9999-4999-a999-999999999999"),
+                                reviewer_wallet=owner.address, rating=3, traffic="owner"))
+    assert ok["weight_exclusion"] is None, ok
+    score = server_mod.get_service_score(api_endpoint=ENDPOINT)
+    assert score["num_reviews"] == 1 and score["num_weighted_reviews"] == 1
+    assert score["avg_rating"] == 3
+
+
+def test_an_unknown_traffic_label_is_rejected(hosted):
+    _, review = hosted
+    agent = wallet("42")
+    tx = tx_hash("da")
+    result = review(wallet=agent, tx=tx,
+                    att=attestation(receipt(tx=tx), reviewer_wallet=agent.address, traffic="partner"))
+    assert result["accepted"] is False
+    assert result["error_code"] == "attestation_rejected"
+
+
+def test_the_backfill_takes_out_earlier_test_purchases_and_replays_scores(hosted, tmp_path, monkeypatch, capsys):
+    """Attestations from before the label, and a test account's agents the
+    gateway labelled `owner` until w139, are named by the hosted database's
+    attempt ids. The dry run writes nothing; --apply excludes and replays."""
+    from contextlib import contextmanager
+
+    from scripts import exclude_test_traffic as script
+
+    conn, review = hosted
+    tester = wallet("42")
+    tx = tx_hash("db")
+    attempt = "abababab-abab-4bab-abab-abababababab"
+    att = attestation(receipt(tx=tx, attempt_id=attempt), reviewer_wallet=tester.address, rating=5)
+    assert review(wallet=tester, tx=tx, rating=5, att=att)["weight_exclusion"] is None
+    conn.execute(
+        "insert into service_requests (request_input, request_output, request_problem, price_per_call_usd,"
+        " fields_source, requester_id, requester_wallet) values ('a b c d', 'e f g h', 'i j k l', 0.01,"
+        " 'agent', 'r1', %s)", (tester.address.lower(),))
+    conn.commit()
+    assert server_mod.get_service_score(api_endpoint=ENDPOINT)["num_weighted_reviews"] == 1
+
+    attempts = tmp_path / "attempts.txt"
+    attempts.write_text(attempt + "\n")
+    wallets = tmp_path / "wallets.txt"
+    wallets.write_text(tester.address.lower() + "\n")
+
+    @contextmanager
+    def connect():
+        with server_mod.connect() as c:
+            yield c
+
+    monkeypatch.setattr(script, "connect", connect)
+    assert script.main(["--attempts", str(attempts), "--wallets", str(wallets)]) == 0
+    assert "dry run" in capsys.readouterr().out
+    assert server_mod.get_service_score(api_endpoint=ENDPOINT)["num_weighted_reviews"] == 1
+
+    assert script.main(["--attempts", str(attempts), "--wallets", str(wallets), "--apply"]) == 0
+    score = server_mod.get_service_score(api_endpoint=ENDPOINT)
+    assert score["num_weighted_reviews"] == 0 and score["num_reviews"] == 0 and score["n_eff"] == 0.0
+    row = conn.execute("select score from services where canonical_endpoint = %s", (ENDPOINT,)).fetchone()
+    assert float(row["score"]) == 2.5
+    assert conn.execute("select traffic from service_requests").fetchone()["traffic"] == "test"
+    # Safe to rerun.
+    assert script.main(["--attempts", str(attempts), "--wallets", str(wallets), "--apply"]) == 0
+    assert "nothing to do" in capsys.readouterr().out

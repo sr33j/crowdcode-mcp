@@ -382,8 +382,17 @@ settlement, the judge's rating, and the judge's text hashed byte for byte
 review outright** — admitting it quietly as community evidence would hide a
 forgery. `GET /api/receipt-keys` publishes the keys this deployment trusts.
 
-Surviving verification, two rules still remove the weight:
+Surviving verification, three rules still remove the weight:
 
+- **Our own testing.** The attestation says `traffic: "test"`: CrowdCode's
+  own testing bought it (the canary, the nightly suite, the tree gate, the
+  tester, a test or reviewer account's agents; the gateway's rule is
+  `opencrowd.is_test_traffic`). `weight_exclusion = test_traffic` keeps the row
+  and removes it from every published count, histogram, average and summary,
+  not only from the weight: the nightly suite buys the same search every
+  night, so even an unweighted count of those would be ours. Reliability still
+  counts a test purchase as delivery evidence, labelled. The owner's own
+  account is real use and is labelled `owner` (w139).
 - **Self-dealing.** `payee_owner_ref == owner_ref` — the reviewer's owner is
   paid by the service it is reviewing. Hosted services know both sides of a
   sale, which is exactly why the gateway can state this and CrowdCode can check

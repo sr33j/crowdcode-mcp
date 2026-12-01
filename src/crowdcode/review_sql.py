@@ -29,6 +29,15 @@ EXCLUSION_UNSIGNED_PLACEHOLDER = "unsigned_placeholder"
 # Only an operator writes this, from scripts/exclude_platform_defect_reviews.py;
 # the review write path cannot produce it.
 EXCLUSION_PLATFORM_DEFECT = "platform_defect"
+# CrowdCode's own testing bought it: the canary, the nightly suite, the tree
+# gate, the tester, a test account (w139). The gateway signs that into the
+# attestation (`traffic: "test"`). A test purchase is real evidence that a
+# service delivers, so reliability keeps counting it, labelled; it is not a
+# buyer's opinion, so it never moves a score, a ranking or a published count.
+# Weight zero alone would not do: the nightly suite buys the same search
+# every night, and a public review count or average made of those is still
+# ours. The row is kept for the admin view and for re-verification.
+EXCLUSION_TEST_TRAFFIC = "test_traffic"
 
 WEIGHT_EXCLUSIONS = (
     EXCLUSION_COMMUNITY,
@@ -36,7 +45,10 @@ WEIGHT_EXCLUSIONS = (
     EXCLUSION_DUST_PAYMENT,
     EXCLUSION_UNSIGNED_PLACEHOLDER,
     EXCLUSION_PLATFORM_DEFECT,
+    EXCLUSION_TEST_TRAFFIC,
 )
+# Kept verbatim, never counted, summarized or weighed.
+UNPUBLISHED_EXCLUSIONS = (EXCLUSION_PLATFORM_DEFECT, EXCLUSION_TEST_TRAFFIC)
 
 
 def _prefix(alias: str) -> str:
@@ -54,11 +66,13 @@ def public_reviews(alias: str = "") -> str:
       rows (payments.verify_payment_reference). Nothing attributable stands
       behind them, so they are retained for continuity and never counted.
     * Reviews of a failure CrowdCode caused (EXCLUSION_PLATFORM_DEFECT).
+    * Reviews of CrowdCode's own test purchases (EXCLUSION_TEST_TRAFFIC).
     """
     p = _prefix(alias)
+    held_back = ", ".join(f"'{value}'" for value in UNPUBLISHED_EXCLUSIONS)
     return (
         f"(({p}signature_verified or {p}verified_source = 'hosted_receipt')"
-        f" and {p}weight_exclusion is distinct from '{EXCLUSION_PLATFORM_DEFECT}')"
+        f" and coalesce({p}weight_exclusion, '') not in ({held_back}))"
     )
 
 

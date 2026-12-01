@@ -266,18 +266,25 @@ def load_failures(conn: psycopg.Connection, service_ids: list[str] | None = None
         from index_observations o
         join index_resources r on r.id = o.resource_id
         where o.kind = 'purchase' and not o.ok and o.detail = any(%s)
-          and r.service_id is not null
+          and r.service_id is not null{test}
     """
     params: list[Any] = [list(FAILURE_DETAILS)]
-    if service_ids is not None:
-        sql += " and r.service_id = any(%s)"
-        params.append(service_ids)
     out: dict[str, list[datetime]] = {}
     installed = conn.execute(
         "select to_regclass('index_observations') is not null and to_regclass('index_resources') is not null as ok"
     ).fetchone()
     if not installed or not installed.get("ok"):
         return out
+    # Our own test purchases that failed are reliability evidence, not a
+    # buyer's 1-star (w139), like their reviews.
+    has_traffic = conn.execute(
+        "select exists (select 1 from information_schema.columns where table_name = 'index_observations'"
+        " and column_name = 'traffic' and table_schema = any(current_schemas(false))) as ok"
+    ).fetchone()
+    sql = sql.format(test=" and o.traffic is distinct from 'test'" if has_traffic and has_traffic.get("ok") else "")
+    if service_ids is not None:
+        sql += " and r.service_id = any(%s)"
+        params.append(service_ids)
     for row in conn.execute(sql, params).fetchall():
         out.setdefault(row["service_id"], []).append(row["at"])
     return out

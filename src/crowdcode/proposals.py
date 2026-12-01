@@ -64,6 +64,8 @@ FIELD_CHARS = 400
 # `private` (the proposal's wording repeated a private request, or named
 # something traceable) and `unplaced` (the model left the request out).
 HIDDEN_REASONS = ("vague", "internal", "not_a_service", "private", "unplaced")
+# Why a request is in /admin but in no public count at all (w139).
+ADMIN_ONLY_REASONS = ("test",)
 MODEL_REASONS = ("vague", "internal", "not_a_service")
 NOTE_CHARS = 160
 
@@ -82,7 +84,7 @@ def fetch_requests(conn: Any) -> list[dict[str, Any]]:
                request_input, request_output, request_problem,
                price_per_call_usd, fields_source, inference_confidence,
                builds_on, frequency, capability,
-               source, miner_run_count, screen_verdict
+               source, miner_run_count, screen_verdict, traffic
         from service_requests
         where created_at > now() - make_interval(days => %s)
         order by created_at desc
@@ -801,8 +803,9 @@ def generate(now: datetime, connect: Any, *, full: bool = False) -> dict[str, An
     with connect() as conn:
         rows = fetch_requests(conn)
         previous, state, triage = load_previous(conn)
+    rows, tested = without_test_traffic(rows)
     if not rows:
-        return empty_payload(now)
+        return {**empty_payload(now), "_triage": tested} if tested else empty_payload(now)
     if not settings.openai_api_key:
         logger.warning("service proposals: OPENAI_API_KEY is not set; keeping the last payload")
         return None
@@ -813,10 +816,28 @@ def generate(now: datetime, connect: Any, *, full: bool = False) -> dict[str, An
         return None
 
     try:
-        return _generate(now, connect, rows, previous, state, triage, full=full)
+        payload = _generate(now, connect, rows, previous, state, triage, full=full)
     except llm_budget.BudgetExhausted as exc:
         print(f"proposals: today's model budget is spent ({exc}); keeping the last payload")
         return None
+    payload.setdefault("_triage", {}).update(tested)
+    return payload
+
+
+def without_test_traffic(rows: list[dict[str, Any]]) -> tuple[list[dict[str, Any]], dict[int, dict[str, Any]]]:
+    """Requests CrowdCode's own testing filed, apart from everyone else's (w139).
+
+    The tree gate checks that agents file requests, and the nightly suite's
+    agents file them too: in the fortnight to 2026-12-01 they were 86 of the
+    107 requests screening accepted. They are kept and shown in /admin, under
+    `test`, and are never demand: not proposed, not counted in the public
+    payload, and never a reason to run the pass."""
+    tested = {int(row["id"]): {
+        "listed": False, "reason": "test",
+        "note": "Filed by CrowdCode's own testing: kept for /admin, never counted as demand.",
+        "proposal_id": None, "proposal_title": None}
+        for row in rows if row.get("traffic") == "test"}
+    return [row for row in rows if int(row["id"]) not in tested], tested
 
 
 def _generate(now: datetime, connect: Any, rows: list[dict[str, Any]], previous: dict[str, Any] | None,
@@ -831,7 +852,7 @@ def _generate(now: datetime, connect: Any, rows: list[dict[str, Any]], previous:
             with connect() as conn:
                 store_legacy_fields(conn, mapped, now)
                 conn.commit()
-                rows = fetch_requests(conn)
+                rows = without_test_traffic(fetch_requests(conn))[0]
 
     keys = ("service_description", "task_context", "request_input", "request_output",
             "request_problem", "builds_on")
