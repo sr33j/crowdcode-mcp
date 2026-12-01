@@ -348,7 +348,7 @@ returned identity fields.
 
 Solana payers are base58 ed25519 keys, but the reviewer identity stays the
 EVM `reviewer_wallet`, so a Solana review carries two signatures. Fields and
-encodings (the contract for any integration, including hosted OpenCrowd
+encodings (the contract for any integration, including hosted CrowdCode
 agents paying from a CDP Solana account):
 
 | field | value |

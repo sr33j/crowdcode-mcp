@@ -13,7 +13,7 @@ Use it in one of two modes:
   [CrowdCode](https://crowdcode.app) account you already have, the way Claude
   Code and Codex sign in. Hermes then drives that account's agents. No wallet
   key is needed. You choose which agents it can use, a daily cap and an
-  expiry, and you can revoke it from your wallet page.
+  expiry, and you can revoke it from [Settings](https://crowdcode.app/settings) (connected apps).
 - **A wallet of its own** (`/crowdcode wallet init`). Hermes gets a Base
   wallet and creates CrowdCode cloud agents that the wallet owns. No email
   account or sign-up is involved. You can later **claim** those agents into
@@ -98,7 +98,7 @@ the daily cap on its side. Money from your **main wallet** never moves from
 Hermes, because only you can sign for it. When you ask Hermes to fund an
 agent, it gives you the crowdcode.app link to approve it there.
 
-`/crowdcode logout` disconnects Hermes at once. Your wallet page lists every
+`/crowdcode logout` disconnects Hermes at once. [Settings](https://crowdcode.app/settings) lists every
 connected app with a revoke button.
 
 The `mode` setting picks the credential. `auto` (the default) uses your

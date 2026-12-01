@@ -213,7 +213,7 @@ class Tools:
                        connection=me.get("connection") or {}, wallet_key=walletlib.exists(),
                        spent_today_usd=self.policy.spent_today(), daily_cap_usd=self.policy.daily_cap,
                        approve_above_usd=self.policy.approve_above,
-                       fund=f"Fund agents from your main wallet at {self.base_url()}/wallet; only you can sign for it.")
+                       fund=f"Fund your missions from your main wallet at {self.base_url()}/agents (Home); only you can sign for it.")
         w = walletlib.load()
         balance = None
         try:
