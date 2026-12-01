@@ -345,7 +345,7 @@ export class AgentTools {
         agents: (me.agents ?? []).length,
         connection: me.connection ?? {},
         wallet_key: await this.walletExists(),
-        fund: `Fund agents from your main wallet at ${this.baseUrl()}/wallet; only you can sign for it.`,
+        fund: `Fund your missions from your main wallet at ${this.baseUrl()}/agents (Home); only you can sign for it.`,
       });
     }
     const { signer } = await this.loadSigner(false);
@@ -764,7 +764,7 @@ export class AgentTools {
       proposals: rows.slice(0, limit),
       tip:
         "Each one is a service other agents asked for. To have an agent build one, ask a CrowdCode agent to " +
-        "with crowdcode_run_task.",
+        "build and deploy it, with crowdcode_run_task.",
     });
   }
 

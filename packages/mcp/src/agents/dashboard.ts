@@ -298,7 +298,7 @@ export class Dashboard {
     return revoked
       ? "Disconnected this machine from your CrowdCode account; its tokens stopped working and the local sign-in was removed."
       : `Removed the local sign-in (${join(this.tools.home, CREDENTIALS_FILE)}). CrowdCode did not confirm the revoke; ` +
-          "you can also disconnect crowdcode-mcp under connected apps on crowdcode.app.";
+          "you can also disconnect crowdcode-mcp under connected apps at https://crowdcode.app/settings.";
   }
 
   async claim(refs: string[]): Promise<string> {
