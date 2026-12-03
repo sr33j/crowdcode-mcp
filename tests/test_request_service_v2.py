@@ -637,3 +637,85 @@ def test_a_request_from_our_own_testing_is_stored_but_never_proposed(hosted, mon
     monkeypatch.setattr(proposals, "fetch_requests", lambda conn: rows[:1])
     empty = proposals.generate(NOW, lambda: Conn())
     assert empty["source_request_count"] == 0 and empty["_triage"][301]["reason"] == "test"
+
+
+# --- w155: no daily cap; dedupe and a burst limit only ----------------------------
+
+def _distinct(n: int) -> dict:
+    return {**GOOD, "output": f"{GOOD['output']}, variant {n} of the same publishing service"}
+
+
+@pytest.fixture
+def screened(db, hosted, monkeypatch):  # noqa: F811
+    """request_service with its screen answered by a local OpenAI-shaped server
+    and the model budget's ledger in the test schema."""
+    from tests.test_llm_budget import OpenAIStub
+
+    conn, schema, url = db
+    monkeypatch.setenv("DATABASE_URL", f"{url}?options=-csearch_path%3D{schema}")
+    stub = OpenAIStub()
+    stub.usage = {"prompt_tokens": 1_000, "completion_tokens": 200}  # what a screen measures in production
+    monkeypatch.setenv("OPENAI_BASE_URL", stub.url)
+    monkeypatch.setenv("OPENAI_API_KEY", "test-key")
+    monkeypatch.delenv("CROWDCODE_REQUEST_BURST_PER_HOUR", raising=False)
+    for name in ("CROWDCODE_LLM_DAILY_USD", "CROWDCODE_LLM_SCREEN_DAILY_USD", "CROWDCODE_LLM_SCREEN_MINI_DAILY_USD",
+                 "CROWDCODE_SCREEN_MODEL"):
+        monkeypatch.delenv(name, raising=False)
+    yield conn, stub
+    stub.close()
+
+
+def test_a_wallet_files_seven_distinct_requests_in_a_day(screened):
+    """Harness feedback #9: the 5-per-wallet daily cap refused the sixth."""
+    conn, stub = screened
+    results = [server_mod.request_service(**_distinct(n), **EXTRAS, requester_wallet=WALLET) for n in range(7)]
+    assert [r["accepted"] for r in results] == [True] * 7, results[-1]
+    assert all(r["screen"] == "accept" for r in results)
+    assert len(stub.calls) == 7  # each screened on its merits
+    assert conn.execute("select count(*) as n from service_requests").fetchone()["n"] == 7
+
+
+def test_the_screen_still_rejects_a_restated_task_without_a_cap(screened):
+    conn, stub = screened
+    stub.verdict = "restates_task"
+    result = server_mod.request_service(**GOOD, **EXTRAS, requester_wallet=WALLET)
+    assert result["accepted"] is False and result["error_code"] == "request_restates_task"
+    assert conn.execute("select count(*) as n from service_requests").fetchone()["n"] == 0
+
+
+def test_the_same_request_again_within_the_hour_returns_the_first(screened):
+    conn, stub = screened
+    first = server_mod.request_service(**GOOD, **EXTRAS, requester_wallet=WALLET)
+    # A retry, differing only in case and spacing, from the same wallet.
+    again = server_mod.request_service(**{**GOOD, "output": "  " + GOOD["output"].upper()}, **EXTRAS,
+                                       requester_wallet=WALLET.upper().replace("0X", "0x"))
+    assert again["accepted"] is True and again["duplicate"] is True
+    assert again["request_id"] == first["request_id"]
+    assert len(stub.calls) == 1  # the duplicate cost no model call
+    # Another wallet's identical request is its own demand.
+    other = server_mod.request_service(**GOOD, **EXTRAS, requester_wallet="0x" + "5b" * 20)
+    assert other["accepted"] is True and "duplicate" not in other
+    # An hour later the same wallet's request is stored again.
+    conn.execute("update service_requests set created_at = created_at - interval '61 minutes'")
+    conn.commit()
+    later = server_mod.request_service(**GOOD, **EXTRAS, requester_wallet=WALLET)
+    assert later["accepted"] is True and "duplicate" not in later
+    assert conn.execute("select count(*) as n from service_requests").fetchone()["n"] == 3
+
+
+def test_a_runaway_loop_stops_at_the_hourly_burst_limit(screened, monkeypatch):
+    conn, stub = screened
+    monkeypatch.setenv("CROWDCODE_REQUEST_BURST_PER_HOUR", "20")
+    for n in range(20):
+        assert server_mod.request_service(**_distinct(n), **EXTRAS, requester_wallet=WALLET)["accepted"]
+    loop = server_mod.request_service(**_distinct(20), **EXTRAS, requester_wallet=WALLET)
+    assert loop["accepted"] is False and loop["rate_limited"] is True
+    assert "per hour" in loop["reason"]
+    assert 0 < loop["retry_after_seconds"] <= 3600
+    assert len(stub.calls) == 20  # refused before the model
+    # Past gpt-5.5's share (about 9 at $0.011) the rest were still screened, on gpt-5-mini.
+    assert {c["model"] for c in stub.calls} == {"gpt-5.5", "gpt-5-mini"}
+    # Requests filed over an hour ago do not count.
+    conn.execute("update service_requests set created_at = created_at - interval '61 minutes'")
+    conn.commit()
+    assert server_mod.request_service(**_distinct(20), **EXTRAS, requester_wallet=WALLET)["accepted"]

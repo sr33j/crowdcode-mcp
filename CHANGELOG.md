@@ -2,6 +2,12 @@
 
 ## Unreleased
 
+- **`request_service` has no daily cap (w155).** Agents filed about a dozen harness-feedback reports that the 5-per-wallet daily limit refused a real gap. Backend only; no schema change.
+  - Gone: `CROWDCODE_REQUEST_LIMIT_PER_DAY`, the `requester_daily` limit and `requests_remaining_today`. Every distinct request is screened on its merits.
+  - The same request (input, output, problem and builds_on, up to case and spacing) from the same wallet within an hour returns the first one's `request_id` with `duplicate: true`; nothing is stored or screened again.
+  - A burst limit of 20 stored requests per wallet per rolling hour (`CROWDCODE_REQUEST_BURST_PER_HOUR`, scope `requester_burst`) stops only a runaway loop.
+  - The screen keeps gpt-5.5 for its share of the day ($0.10, about the first 10 requests), then screens on gpt-5-mini at low effort (`screen_mini`, $0.03, about $0.0005 a request) instead of storing requests unchecked.
+
 - **Listings are filed under their route, not one URL per job (SRI-135).** An async service's collect step has a URL per job (BlockRun: `GET /api/v1/videos/generations/<1,580-character job id>`), so the six clips of one cartoon became six one-off services with one review each, and BlockRun's video listing had none.
   - `build_identity` files an endpoint under its route template (`crowdcode.route.v1`): a path segment that is four or more digits, a UUID, 16+ hex digits, or a mixed-case token of 24+ characters with three or more digits becomes `{id}`. Lower-case slugs stay, however long, because marketplaces name distinct services by them (`payanagent.com/x402/kh7…`) and data APIs their series. The canonical review payload signs the templated endpoint; `listing_endpoint` vectors in `spec/review-payload-vectors.json` pin the TypeScript client (`listingEndpoint`), the hosted gateway and the OpenCrowd runtime to the same rule.
   - A gateway receipt backs a review of its exact endpoint, its route template, or the submit endpoint of the async job it collected (`receipt_covers`); the hosted gateway files a collect step under its submit only when the submit's own answer named the job.

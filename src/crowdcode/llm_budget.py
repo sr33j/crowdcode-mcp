@@ -43,14 +43,15 @@ WARN_SHARE = 0.80
 OTHER = "other"
 SEARCH = "search"
 
-#: Each job's share of a day, in USD. They add up to the day's budget, so no
-#: job can starve another; search's share is also reserved from the rest.
+#: Each job's share of a day, in USD. Together they are about the day's budget,
+#: which caps their sum; search's share is also reserved from the rest.
 JOB_CAPS: dict[str, float] = {
     SEARCH: 0.25,       # find_relevant: ~150 searches a day at ~$0.0015, fewer with its cache
     "tree": 0.15,       # capability tree classification and facets (its own ledger caps it too)
     "proposals": 0.15,  # one pass a day, placing only new requests (proposals.py)
     "miner": 0.12,      # the nightly demand miner, ~$0.09 a night (its own ledger caps it too)
-    "screen": 0.10,     # request_service's screen: gpt-5.5, ~$0.009 a request, ~11 a day
+    "screen": 0.10,     # request_service's screen: gpt-5.5, ~$0.010 a request, the first ~10 a day
+    "screen_mini": 0.03,  # past that share, gpt-5-mini at low effort, ~$0.0005 a request (w155)
     "summaries": 0.03,  # review summaries, only for services with new reviews
     "tree_evolve": 0.02,
     OTHER: 0.0,

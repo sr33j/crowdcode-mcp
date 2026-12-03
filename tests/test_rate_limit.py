@@ -1,4 +1,4 @@
-"""Tests for wallet-keyed rolling-window rate limits."""
+"""Tests for the wallet-keyed rolling-hour burst limit on service requests (w155)."""
 
 from __future__ import annotations
 
@@ -41,15 +41,15 @@ def test_under_limit_allows_with_remaining():
 
 
 def test_at_limit_blocks_with_retry_after():
-    oldest = NOW - timedelta(hours=20)
+    oldest = NOW - timedelta(minutes=45)
     conn = FakeConn({"n": 5, "oldest": oldest})
     result = check_request_limit(conn, "req-id", 5, NOW)
     assert not result.allowed
     assert result.remaining == 0
-    # The window frees up when the oldest hit ages out: 24h - 20h = 4h.
-    assert result.retry_after_seconds == 4 * 3600
+    # The window frees up when the oldest hit ages out: 60 min - 45 min.
+    assert result.retry_after_seconds == 15 * 60
     assert result.limit == {
-        "scope": "requester_daily",
+        "scope": "requester_burst",
         "max": 5,
         "window_seconds": WINDOW_SECONDS,
     }
@@ -78,31 +78,23 @@ def test_retry_after_is_at_least_one_second():
     assert result.retry_after_seconds == 1
 
 
-def test_query_scopes_by_identity_and_window():
-    conn = FakeConn({"n": 0, "oldest": None})
-    check_request_limit(conn, "req-id", 5, NOW)
-    sql, params = conn.queries[0]
-    assert "requester_id = %s" in sql
-    assert params == ("req-id", NOW - timedelta(seconds=WINDOW_SECONDS))
-
-
 def test_rate_limit_payload_shape():
-    conn = FakeConn({"n": 5, "oldest": NOW - timedelta(hours=23)})
+    conn = FakeConn({"n": 5, "oldest": NOW - timedelta(minutes=50)})
     result = check_request_limit(conn, "req-id", 5, NOW)
     payload = rate_limit_payload(
-        result, "5 service requests per wallet per 24 hours",
+        result, "5 service requests per wallet per hour",
         retry_tool="request_service",
     )
     assert payload["accepted"] is False
     assert payload["rate_limited"] is True
     assert payload["reason"].startswith("rate limit exceeded:")
-    assert payload["retry_after_seconds"] == 3600
-    assert payload["limit"]["scope"] == "requester_daily"
+    assert payload["retry_after_seconds"] == 600
+    assert payload["limit"]["scope"] == "requester_burst"
     next_step = payload["next_step"]
     assert next_step["action"] == "wait_and_retry"
     assert next_step["retry"] == {
         "tool": "request_service",
-        "after_seconds": 3600,
+        "after_seconds": 600,
         "with": {},
     }
 

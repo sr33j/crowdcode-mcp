@@ -28,6 +28,7 @@ class OpenAIStub:
     def __init__(self) -> None:
         self.calls: list[dict] = []
         self.usage = {"prompt_tokens": 10_000, "completion_tokens": 1_000}
+        self.verdict = "accept"  # what request_service's screen answers
         stub = self
 
         class Handler(BaseHTTPRequestHandler):
@@ -36,6 +37,7 @@ class OpenAIStub:
                 stub.calls.append(body)
                 system = body["messages"][0]["content"]
                 content = ({"queries": ["video generation"]} if "search queries" in system
+                           else {"verdict": stub.verdict, "note": "stub"} if "screen service requests" in system
                            else {"picks": [{"n": 1}], "none_fit": False} if "choose which paid" in system
                            else {"ok": True})
                 out = json.dumps({"choices": [{"message": {"content": json.dumps(content)}}],
@@ -171,3 +173,25 @@ def test_a_ledger_that_cannot_be_read_refuses_the_call(model, monkeypatch):
 ])
 def test_cost_follows_the_price_list_and_errs_high_on_an_unknown_model(model_name, usage, usd):
     assert llm_budget.cost(model_name, usage) == pytest.approx(usd)
+
+
+def test_a_busy_day_screens_on_the_cheap_model_instead_of_storing_unchecked(model, monkeypatch):
+    """w155: with no daily cap on requests, the screen's gpt-5.5 share runs out
+    on a busy day. Requests past it are still screened, on gpt-5-mini."""
+    from crowdcode.request_screen import screen_request
+
+    monkeypatch.delenv("CROWDCODE_SCREEN_MODEL", raising=False)
+    model.usage = {"prompt_tokens": 1_000, "completion_tokens": 200}  # gpt-5.5: $0.011; gpt-5-mini: $0.00065
+    monkeypatch.setenv("CROWDCODE_LLM_SCREEN_DAILY_USD", "0.02")
+    monkeypatch.setenv("CROWDCODE_LLM_SCREEN_MINI_DAILY_USD", "0.002")
+    model.verdict = "restates_task"
+    verdicts = [screen_request({"output": f"request {n}"}).verdict for n in range(6)]
+    # Two on gpt-5.5, three on gpt-5-mini at low effort, then fail open.
+    assert verdicts == ["restates_task"] * 5 + ["unchecked"]
+    assert [(c["model"], c.get("reasoning_effort")) for c in model.calls] == \
+        [("gpt-5.5", None)] * 2 + [("gpt-5-mini", "low")] * 3
+    jobs = llm_budget.status()["jobs"]
+    assert jobs["screen"]["calls"] == 2 and jobs["screen_mini"]["calls"] == 3
+    # The demand miner's own screen never spends request_service's fallback.
+    screen_request({"output": "mined"}, job="miner")
+    assert llm_budget.status()["jobs"]["screen_mini"]["calls"] == 3

@@ -293,7 +293,8 @@ work.
 
 Every unique verified payment may be reviewed. Reviews from one wallet for one
 service are aggregated into one capped UTC-day scoring bucket. Service requests
-remain limited to **5 per wallet per rolling 24 hours**.
+have **no daily cap**: the same request again within an hour returns the first
+one, and a burst limit of 20 per wallet per hour stops only a runaway loop.
 
 ## Links
 

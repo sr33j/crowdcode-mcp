@@ -8,6 +8,13 @@ article"). One call to the proposals model (about $0.005, ~100 requests a
 month) decides that, and nothing else; the
 nightly proposals pass still does the product review.
 
+There is no daily cap on requests (w155), so the screen's share of the day's
+model budget can run out. Then the screen uses the cheap model at low effort
+(`screen_mini`, about $0.0005 a request) rather than storing requests
+unchecked: on 35 real and made-up requests on 2026-12-03 it agreed with
+gpt-5.5 on 34, letting through only "five birthday gift ideas", which the
+proposals pass still judges.
+
 The screen fails open. If the model is not configured or does not answer in
 time, the request is stored as `unchecked` and the proposals pass judges it as
 before: an OpenAI outage must not lose demand, and must never hold a database
@@ -21,6 +28,7 @@ import os
 from dataclasses import dataclass
 from typing import Any
 
+from crowdcode.llm_budget import BudgetExhausted
 from crowdcode.settings import get_settings
 from crowdcode.summaries import _chat_json
 
@@ -28,6 +36,11 @@ logger = logging.getLogger(__name__)
 
 SCREEN_VERSION = "request-screen-v2"
 SCREEN_TIMEOUT = 20.0
+#: The job request_service's screen is charged to, and the one it falls back to
+#: once that share is spent (llm_budget.JOB_CAPS).
+SCREEN_JOB = "screen"
+FALLBACK_JOB = "screen_mini"
+FALLBACK_MODEL = "gpt-5-mini"
 
 ACCEPT = "accept"
 REJECT_REASONS = {
@@ -72,7 +85,7 @@ class ScreenResult:
 
 
 def screen_request(fields: dict[str, Any], *, usage: dict[str, Any] | None = None,
-                   extra: dict[str, Any] | None = None, job: str = "screen") -> ScreenResult:
+                   extra: dict[str, Any] | None = None, job: str = SCREEN_JOB) -> ScreenResult:
     """`usage`, when given, is filled with the call's token usage; `extra` adds
     request fields (the demand miner asks for low reasoning effort); `job` is
     who pays for the call in the day's model budget (llm_budget)."""
@@ -140,15 +153,26 @@ def screen_request(fields: dict[str, Any], *, usage: dict[str, Any] | None = Non
                    "note": "one short sentence"},
         "request": fields,
     }
+
+    def ask(model: str, extra: dict[str, Any] | None, job: str) -> dict[str, Any]:
+        return _chat_json(settings, SYSTEM, prompt, timeout=SCREEN_TIMEOUT, model=model,
+                          **({"usage": usage} if usage is not None else {}),
+                          **({"extra": extra} if extra else {}), job=job)
+
     try:
         # The proposals model: on the §1.8 examples the small model accepted
         # "a print-ready PDF of the full article" and "run my script with more
-        # memory"; this one rejects both. One call per request (~100 a month).
-        parsed = _chat_json(settings, SYSTEM, prompt, timeout=SCREEN_TIMEOUT,
-                            model=os.environ.get("CROWDCODE_SCREEN_MODEL", "").strip()
-                            or settings.proposal_model,
-                            **({"usage": usage} if usage is not None else {}),
-                            **({"extra": extra} if extra else {}), job=job)
+        # memory"; this one rejects both. One call per request.
+        try:
+            parsed = ask(os.environ.get("CROWDCODE_SCREEN_MODEL", "").strip() or settings.proposal_model,
+                         extra, job)
+        except BudgetExhausted:
+            if job != SCREEN_JOB:
+                raise
+            # Its share is spent (a busy day): screen on the cheap model rather
+            # than store the request unchecked. Past the day's total this is
+            # refused too, and the request fails open as before.
+            parsed = ask(FALLBACK_MODEL, {"reasoning_effort": "low"}, FALLBACK_JOB)
     except Exception as exc:  # fail open: the nightly pass still judges it
         logger.warning("request screen unavailable: %s", type(exc).__name__)
         return ScreenResult("unchecked", "model unavailable")

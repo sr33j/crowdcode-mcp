@@ -35,9 +35,10 @@ services:
         value: "86400"
       - key: CROWDCODE_REVIEWER_SALT
         sync: false
-      # Wallet-keyed service-request limit (rolling 24h; 0 disables).
-      - key: CROWDCODE_REQUEST_LIMIT_PER_DAY
-        value: "5"
+      # request_service has no daily cap (w155). Burst limit per wallet in a
+      # rolling hour, against runaway loops only (0 disables).
+      - key: CROWDCODE_REQUEST_BURST_PER_HOUR
+        value: "20"
       # Required redaction sidecar (server-side enforcement backstop). Point
       # at the crowdcode-redactor private service; /ready fails if unavailable.
       - key: REDACTOR_URL

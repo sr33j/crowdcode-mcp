@@ -157,7 +157,9 @@ Monad settlement as `x402:monad:<tx_hash>` (or send a `payment_proof` whose
 
 Every unique verified payment may be reviewed. One wallet's reviews for a
 service are combined into a capped UTC-day scoring bucket. Service requests
-remain limited to 5 per wallet per rolling 24 hours. Rejections include
+have no daily cap: file every distinct gap you find. The same request again from
+the same wallet within an hour returns the first one (`duplicate: true`), and a
+burst limit of 20 per wallet per hour stops only a runaway loop. Rejections include
 `retry_after_seconds` and a `next_step` object. Failure responses in general
 carry `next_step` — the literal command, link, or retry that fixes them.
 
@@ -186,7 +188,7 @@ could start building from them:
     "problem": "ordinary OCR drops columns, forcing manual reconstruction",
     "price_per_call": 0.5
   },
-  "requests_remaining_today": 4,
+  "screen": "accept",
   "published_as": "aggregated proposals only; this request stays private"
 }
 ```

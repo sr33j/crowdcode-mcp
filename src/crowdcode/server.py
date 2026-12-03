@@ -62,6 +62,7 @@ from crowdcode.payments import (
 from crowdcode.rate_limit import (
     AGENTCASH_INSTALL_COMMAND,
     check_request_limit,
+    find_duplicate_request,
     identity_id_from_wallet,
     rate_limit_payload,
 )
@@ -317,7 +318,7 @@ def request_service(
             "reason": "requester_wallet is required (an EVM 0x address identifying who is asking)",
             "next_step": _next_step(
                 "install_wallet",
-                "Service requests need a wallet identity for rate limiting. "
+                "Service requests need a wallet identity to tell requesters apart. "
                 "crowdcode-mcp >= 0.2.0 attaches your local wallet automatically — "
                 "install agentcash, then retry request_service.",
                 command=AGENTCASH_INSTALL_COMMAND,
@@ -351,18 +352,19 @@ def request_service(
         texts = [clean or "" for clean in redacted]
 
     settings = get_settings()
-    # The rate limit is checked before the model call (so a throttled wallet
-    # costs nothing) and again at insert; no connection is held across the call.
+    burst = settings.request_burst_per_hour
+    # There is no daily cap (w155): every distinct request is screened on its
+    # merits. The same request again within the hour returns the first one, and
+    # a burst limit stops only a runaway loop. Both are checked before the model
+    # call (so neither costs anything) and again at insert; no connection is
+    # held across the call.
     with connect() as conn:
-        limit_check = check_request_limit(
-            conn, requester_id, settings.request_rate_limit_per_day, utc_now()
-        )
+        duplicate = find_duplicate_request(conn, requester_id, texts, utc_now())
+        limit_check = None if duplicate else check_request_limit(conn, requester_id, burst, utc_now())
+    if duplicate:
+        return _duplicate_request(duplicate, texts, fields, extras)
     if not limit_check.allowed:
-        return rate_limit_payload(
-            limit_check,
-            f"{settings.request_rate_limit_per_day} service requests per wallet per 24 hours",
-            retry_tool="request_service",
-        )
+        return _request_burst_payload(limit_check, burst)
 
     screen = screen_request({key: value for key, value in {
         "input": texts[0], "output": texts[1], "problem": texts[2],
@@ -379,15 +381,12 @@ def request_service(
         }
 
     with connect() as conn:
-        limit_check = check_request_limit(
-            conn, requester_id, settings.request_rate_limit_per_day, utc_now()
-        )
+        duplicate = find_duplicate_request(conn, requester_id, texts, utc_now())
+        if duplicate:
+            return _duplicate_request(duplicate, texts, fields, extras)
+        limit_check = check_request_limit(conn, requester_id, burst, utc_now())
         if not limit_check.allowed:
-            return rate_limit_payload(
-                limit_check,
-                f"{settings.request_rate_limit_per_day} service requests per wallet per 24 hours",
-                retry_tool="request_service",
-            )
+            return _request_burst_payload(limit_check, burst)
 
         row = conn.execute(
             """
@@ -420,14 +419,34 @@ def request_service(
     return {
         "accepted": True,
         "request_id": row["id"],
-        "recorded": {"input": texts[0], "output": texts[1],
-                     "problem": texts[2], "builds_on": texts[3],
-                     "frequency": extras.frequency, "price_per_call": fields.price_per_call,
-                     "capability": extras.capability},
+        "recorded": _recorded(texts, fields, extras),
         "screen": screen.verdict,
-        "requests_remaining_today": limit_check.remaining,
         "published_as": "aggregated proposals only; this request stays private",
     }
+
+
+def _recorded(texts: list[str], fields: Any, extras: RequestExtras) -> dict[str, Any]:
+    return {"input": texts[0], "output": texts[1], "problem": texts[2], "builds_on": texts[3],
+            "frequency": extras.frequency, "price_per_call": fields.price_per_call,
+            "capability": extras.capability}
+
+
+def _duplicate_request(request_id: int, texts: list[str], fields: Any, extras: RequestExtras) -> dict[str, Any]:
+    """The same request again within the hour: already on record, not stored twice."""
+    return {
+        "accepted": True,
+        "duplicate": True,
+        "request_id": request_id,
+        "recorded": _recorded(texts, fields, extras),
+        "note": "You filed this same request within the last hour; it is already on record.",
+        "published_as": "aggregated proposals only; this request stays private",
+    }
+
+
+def _request_burst_payload(result: Any, burst: int) -> dict[str, Any]:
+    return rate_limit_payload(
+        result, f"{burst} service requests per wallet per hour", retry_tool="request_service",
+    )
 
 
 @mcp.tool()

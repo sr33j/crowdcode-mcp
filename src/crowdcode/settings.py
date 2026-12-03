@@ -32,8 +32,9 @@ class Settings:
     cors_origins: tuple[str, ...] = ("http://127.0.0.1:5173", "http://localhost:5173")
     requests_table: str = "service_requests"
     project_ideas_cache_seconds: int = 86400
-    # Rolling-24h request throttle keyed on wallet identity; 0 disables.
-    request_rate_limit_per_day: int = 5
+    # request_service has no daily cap (w155). This burst limit, per wallet in a
+    # rolling hour, only stops a runaway loop; 0 disables.
+    request_burst_per_hour: int = 20
     openai_api_key: str | None = None
     openai_model: str = "gpt-5-mini"
     # The service-proposal job groups every request at once into general
@@ -118,8 +119,8 @@ def get_settings() -> Settings:
         project_ideas_cache_seconds=int(
             os.environ.get("PROJECT_IDEAS_CACHE_SECONDS", "86400")
         ),
-        request_rate_limit_per_day=int(
-            os.environ.get("CROWDCODE_REQUEST_LIMIT_PER_DAY", "5")
+        request_burst_per_hour=int(
+            os.environ.get("CROWDCODE_REQUEST_BURST_PER_HOUR", "20")
         ),
         openai_api_key=os.environ.get("OPENAI_API_KEY", "").strip() or None,
         openai_model=os.environ.get("OPENAI_MODEL", "gpt-5-mini").strip()
