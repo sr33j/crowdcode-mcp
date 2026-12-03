@@ -8,7 +8,12 @@ from typing import Any
 
 from crowdcode.settings import get_settings
 
-WINDOW_SECONDS = 86400
+#: The burst window for service requests (w155). There is no daily cap: an
+#: agent may file every distinct request it has. This only stops a runaway loop.
+WINDOW_SECONDS = 3600
+#: An identical request from the same wallet within this window is the same
+#: request: the first one's id is returned and nothing is stored again.
+DUPLICATE_SECONDS = 3600
 
 AGENTCASH_INSTALL_COMMAND = (
     "claude mcp add --scope user agentcash -- npx -y agentcash@latest"
@@ -39,9 +44,12 @@ def identity_id_from_wallet(wallet: str) -> str:
 def check_request_limit(
     conn: Any,
     requester_id: str,
-    max_per_day: int,
+    max_per_hour: int,
     now: datetime,
 ) -> RateLimitResult:
+    """The burst limit: at most `max_per_hour` stored requests per wallet in a
+    rolling hour (0 disables). A genuine agent files a few per run; only a
+    loop reaches it."""
     return _check_window(
         conn,
         """
@@ -50,10 +58,42 @@ def check_request_limit(
         where requester_id = %s and created_at > %s
         """,
         (requester_id, now - timedelta(seconds=WINDOW_SECONDS)),
-        scope="requester_daily",
-        max_per_day=max_per_day,
+        scope="requester_burst",
+        max_per_window=max_per_hour,
         now=now,
     )
+
+
+def _same(text: Any) -> str:
+    return " ".join(str(text or "").split()).casefold()
+
+
+def find_duplicate_request(
+    conn: Any,
+    requester_id: str,
+    texts: list[str],
+    now: datetime,
+) -> int | None:
+    """The id of the same request (input, output, problem and builds_on, up to
+    case and whitespace) this wallet stored within the last hour, or None.
+
+    An agent that retries a call it did not see answered, or files the same gap
+    twice in one run, gets its first request back instead of a second row."""
+    rows = conn.execute(
+        """
+        select id, request_input, request_output, request_problem, builds_on
+        from service_requests
+        where requester_id = %s and created_at > %s
+        order by created_at
+        """,
+        (requester_id, now - timedelta(seconds=DUPLICATE_SECONDS)),
+    ).fetchall()
+    wanted = [_same(text) for text in texts]
+    for row in rows:
+        stored = [row["request_input"], row["request_output"], row["request_problem"], row["builds_on"]]
+        if [_same(text) for text in stored] == wanted:
+            return int(row["id"])
+    return None
 
 
 def rate_limit_payload(result: RateLimitResult, human_reason: str, retry_tool: str) -> dict[str, Any]:
@@ -67,7 +107,7 @@ def rate_limit_payload(result: RateLimitResult, human_reason: str, retry_tool: s
         "next_step": {
             "action": "wait_and_retry",
             "summary": (
-                f"The limit resets on a rolling 24h window; retry {retry_tool} "
+                f"The limit is a rolling window; retry {retry_tool} "
                 f"in about {retry_after} seconds."
             ),
             "command": None,
@@ -83,17 +123,17 @@ def _check_window(
     params: tuple[Any, ...],
     *,
     scope: str,
-    max_per_day: int,
+    max_per_window: int,
     now: datetime,
 ) -> RateLimitResult:
-    limit = {"scope": scope, "max": max_per_day, "window_seconds": WINDOW_SECONDS}
-    if max_per_day <= 0:
+    limit = {"scope": scope, "max": max_per_window, "window_seconds": WINDOW_SECONDS}
+    if max_per_window <= 0:
         return RateLimitResult(True, None, limit, remaining=None)
 
     row = conn.execute(sql, params).fetchone()
     count = int(row["n"] or 0)
-    if count < max_per_day:
-        return RateLimitResult(True, None, limit, remaining=max_per_day - count - 1)
+    if count < max_per_window:
+        return RateLimitResult(True, None, limit, remaining=max_per_window - count - 1)
 
     oldest = row.get("oldest")
     if oldest is None:
