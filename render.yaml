@@ -36,9 +36,10 @@ services:
       - key: CROWDCODE_REVIEWER_SALT
         sync: false
       # request_service has no daily cap (w155). Burst limit per wallet in a
-      # rolling hour, against runaway loops only (0 disables).
+      # rolling hour, against runaway loops only (0 disables). Hosted agents
+      # file from their org's one wallet, so an org's agents share it.
       - key: CROWDCODE_REQUEST_BURST_PER_HOUR
-        value: "20"
+        value: "60"
       # Required redaction sidecar (server-side enforcement backstop). Point
       # at the crowdcode-redactor private service; /ready fails if unavailable.
       - key: REDACTOR_URL

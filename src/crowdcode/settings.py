@@ -33,8 +33,10 @@ class Settings:
     requests_table: str = "service_requests"
     project_ideas_cache_seconds: int = 86400
     # request_service has no daily cap (w155). This burst limit, per wallet in a
-    # rolling hour, only stops a runaway loop; 0 disables.
-    request_burst_per_hour: int = 20
+    # rolling hour, only stops a runaway loop; 0 disables. A hosted agent files
+    # from its org's one wallet, so it is shared by the org's agents: the
+    # fixtures org filed 11 in one hour on 2026-12-03.
+    request_burst_per_hour: int = 60
     openai_api_key: str | None = None
     openai_model: str = "gpt-5-mini"
     # The service-proposal job groups every request at once into general
@@ -120,7 +122,7 @@ def get_settings() -> Settings:
             os.environ.get("PROJECT_IDEAS_CACHE_SECONDS", "86400")
         ),
         request_burst_per_hour=int(
-            os.environ.get("CROWDCODE_REQUEST_BURST_PER_HOUR", "20")
+            os.environ.get("CROWDCODE_REQUEST_BURST_PER_HOUR", "60")
         ),
         openai_api_key=os.environ.get("OPENAI_API_KEY", "").strip() or None,
         openai_model=os.environ.get("OPENAI_MODEL", "gpt-5-mini").strip()
