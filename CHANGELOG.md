@@ -2,6 +2,12 @@
 
 ## Unreleased
 
+- **Directory search finds what it was asked for again (w163, SRI-226).** The nightly search check had been under its recall@3 floor of 0.6 on 4 of 5 nights (0.582 on 2026-12-06). Backend and evaluation set only; no schema change.
+  - Media leaves no leaderboard rates (music, upscaling) tied at neutral quality, and price broke the tie before relevance: a $0.005 Suno status poll, drawn in as a producer and matched by nothing in the query, came first for "music generation", and a generator matched at 0.94 came 14th. Among unrated offerings the match now decides before price; a rated model's sellers still go best model, then delivery, then price.
+  - A route whose probe URL still holds a template parameter (`/:postSlug`) is probed at the last URL a purchase of it succeeded at; without one, a 404 there is `placeholder_not_found`, which reliability counts as inconclusive. Drip's listed route had been `bad` since 2026-11-26 on three such 404s while its posts sold.
+  - `delete_my_review` clears the narrative of the service the review was about, and only marks the reviewer's other services for a rewrite. It used to clear every service's: one deletion on 2026-11-30 blanked 434 of 498 listings (about 10 are rewritten a day), and with them the search text of listings whose reviews were their only description (Greptile, for "AI code review").
+  - The evaluation set's labels caught up with an index that grew from ~48k to ~141k offerings: the same blind judge labelled the 172 unlabelled results the production index returned in its top 5 under six seeds; 75 joined `also` (verdicts dated 2026-12-07 in `judged.json`). Drip moved from dripstack.xyz (now a 308) to dripstack.com, and the cases name its current route. On the production index of 2026-12-07, mean recall@3 over five seeds went from 0.572 to 0.713 and MRR from 0.759 to 0.820 (0.588 from the ranking alone).
+
 - **`request_service` has no daily cap (w155).** Agents filed about a dozen harness-feedback reports that the 5-per-wallet daily limit refused a real gap. Backend only; no schema change.
   - Gone: `CROWDCODE_REQUEST_LIMIT_PER_DAY`, the `requester_daily` limit and `requests_remaining_today`. Every distinct request is screened on its merits.
   - The same request (input, output, problem and builds_on, up to case and spacing) from the same wallet within an hour returns the first one's `request_id` with `duplicate: true`; nothing is stored or screened again.

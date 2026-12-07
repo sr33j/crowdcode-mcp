@@ -27,6 +27,8 @@ from pathlib import Path
 from typing import Any, Callable
 from unittest import mock
 
+from crowdcode.search_eval import route_key
+
 SNAPSHOT_PATH = Path(__file__).with_name("snapshot.json.gz")
 
 
@@ -173,6 +175,15 @@ class _Catalogs:
 SEED = 20261117
 _INDEXES: dict[tuple[int, int], Any] = {}
 
+# Services that moved after the snapshot was taken, at their old address -> their address now, which is
+# what cases.json names. The snapshot's results are read at today's address, so the committed snapshot
+# and the current labels describe one directory.
+# - Drip (2026-11-20): dripstack.xyz answers every request with a 308 to dripstack.com, and posts are
+#   sold at /api/v2/x402/sources/... (w163; cases.json `about`).
+MOVED = {
+    "https://dripstack.xyz/api/v1/publications/{}/{}": "https://dripstack.com/api/v2/x402/sources/{sourceSlug}/{postSlug}",
+}
+
 
 def offline_index(snapshot: dict[str, Any], embedder: Any) -> Any:
     """The snapshot's offering index, built once per snapshot and model."""
@@ -225,7 +236,7 @@ def offline_search(snapshot: dict[str, Any] | None = None, embedder: Any = "defa
         finally:
             for patch in reversed(patches):
                 patch.stop()
-        return [s["endpoint"] for s in result["services"]]
+        return [MOVED.get(route_key(s["endpoint"]), s["endpoint"]) for s in result["services"]]
 
     return search
 

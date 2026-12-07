@@ -977,10 +977,21 @@ def probe_budget(tracked: int) -> int:
     return math.ceil(tracked * PROBE_HEADROOM / 24) + PROBE_EXTRA
 
 
+# index_probe.unfilled, in SQL: a path segment `:name` or `{name}`.
+UNFILLED_SQL = r"^https?://[^/]+/(.*/)?(:[A-Za-z_][A-Za-z0-9_]*|\{[^}/]*\})(/|\?|$)"
+
+
 def due_targets(conn: psycopg.Connection, now: datetime, limit: int) -> list[ProbeTarget]:
     rows = conn.execute(
         """
-        select id, method, probe_url, probe_body, input_schema, modality,
+        select id, method,
+               -- A route with a template parameter left in it: the last URL a purchase of it worked at.
+               coalesce(case when probe_url ~ %s then (
+                 select o.endpoint from index_observations o
+                 where o.resource_id = r.id and o.kind = 'purchase' and o.ok
+                   and o.endpoint !~ %s and starts_with(o.endpoint, r.origin || '/')
+                 order by o.at desc limit 1) end, probe_url) as probe_url,
+               probe_body, input_schema, modality,
                (select m.seller_model_id from index_offering_models m
                 where m.resource_id = r.id and m.seller_model_id is not null
                 order by m.usd_per_second nulls last, m.model limit 1) as model_hint
@@ -992,7 +1003,7 @@ def due_targets(conn: psycopg.Connection, now: datetime, limit: int) -> list[Pro
                  bazaar_payers_30d desc nulls last, id
         limit %s
         """,
-        (now - PROBE_EVERY, limit),
+        (UNFILLED_SQL, UNFILLED_SQL, now - PROBE_EVERY, limit),
     ).fetchall()
     return [ProbeTarget(r["id"], r["method"], r["probe_url"], r["probe_body"], r["input_schema"],
                         r.get("modality"), r.get("model_hint")) for r in rows]

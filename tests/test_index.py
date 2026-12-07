@@ -223,6 +223,48 @@ def test_probe_sends_the_bot_user_agent_and_a_body():
     assert seen[0].content == b"{}" and seen[0].headers["content-type"] == "application/json"
 
 
+def test_a_404_for_a_template_parameter_left_in_the_path_proves_nothing():
+    """w163: Drip's `/sources/:sourceSlug/:postSlug` answers 404 "Post not found" for the
+    literal placeholder. Three of those made it `bad`, and search stopped offering it."""
+    answer = lambda request: httpx.Response(404, json={"error": "Post not found."})
+    with httpx.Client(transport=httpx.MockTransport(answer)) as client:
+        def code(url):
+            return probe(client, ProbeTarget(1, "GET", url), allow=lambda _: True).error_code
+        assert code("https://seller.example/sources/:sourceSlug/:postSlug") == "placeholder_not_found"
+        assert code("https://seller.example/v1/items/{id}") == "placeholder_not_found"
+        assert code("https://seller.example/v1/items/%7Bid%7D/text") == "placeholder_not_found"
+        # A concrete path, a colon that is not a parameter, or a port: a 404 is a 404.
+        assert code("https://seller.example/sources/qualitystocks/a-post") == "http_404"
+        assert code("https://seller.example/v1/time:now") == "http_404"
+        assert code("https://seller.example:8443/v1/items") == "http_404"
+
+
+def test_a_templated_route_is_probed_at_the_last_url_a_purchase_worked_at(db):
+    t = datetime(2026, 12, 7, 6, 0, tzinfo=UTC)
+    origin = "https://seller.example"
+    with db() as conn:
+        def resource(key, template, tracked=True):
+            return conn.execute(
+                """insert into index_resources (resource_key, method, origin, route_template, has_params, probe_url, tracked)
+                   values (%s, 'GET', %s, %s, true, %s, %s) returning id""",
+                (key, origin, template, template, tracked)).fetchone()["id"]
+        bought = resource("GET sources", f"{origin}/sources/:sourceSlug/:postSlug")
+        never = resource("GET items", f"{origin}/items/{{id}}")
+        def seen(resource_id, endpoint, ok, at, kind="purchase"):
+            conn.execute("insert into index_observations (resource_id, endpoint, method, at, kind, ok) values (%s, %s, 'GET', %s, %s, %s)",
+                         (resource_id, endpoint, at, kind, ok))
+        seen(bought, f"{origin}/sources/quality/older-post", True, t - timedelta(days=9))
+        seen(bought, f"{origin}/sources/quality/newer-post", True, t - timedelta(days=8))
+        seen(bought, f"{origin}/sources/quality/failed-post", False, t - timedelta(days=7))
+        seen(bought, f"{origin}/sources/:sourceSlug/:postSlug", False, t - timedelta(days=2), kind="probe")
+        # Another host's URL is never taken for this route.
+        seen(bought, "https://seller.example.evil/sources/quality/newest", True, t - timedelta(days=1))
+        conn.commit()
+        targets = {target.resource_id: target.url for target in index.due_targets(conn, t, 10)}
+    assert targets[bought] == f"{origin}/sources/quality/newer-post"
+    assert targets[never] == f"{origin}/items/{{id}}"
+
+
 def test_state_machine_flags_down_dead_and_revived():
     state = {"liveness": "unknown", "consecutive_failures": 0, "payees": [], "state_at": None}
     t = datetime(2026, 11, 1, tzinfo=UTC)

@@ -1031,11 +1031,18 @@ def _quality_first(usable: list[tuple[Match, dict[str, Any]]], group: list[tuple
     def band(q: float) -> float:
         return math.floor(q / QUALITY_BAND + 0.5) * QUALITY_BAND
 
+    def relevance(r: Ranked) -> float:
+        # Price ranks sellers of a rated model. Among offerings no leaderboard rates (every music
+        # generator today, and every upscaler), quality ties at neutral, and the cheapest of a
+        # hundred would win whatever it does: a $0.005 status poll outranked a generator the
+        # query matched at 0.94 (w163). What they were asked for decides first.
+        return 1.0 if _rated(r.offering, model) else round(r.match, 1)
+
     _mark_uncensored(ranked, uncensored)
     # Asked for uncensored content: who serves it comes before the best mainstream model, which would refuse.
     inside = sorted((r for r in ranked if r.contender), key=lambda r: (
         uncensored and not r.uncensored, not r.best["fundable"], -band(r.quality), -round(r.offering.mean, 2),
-        r.value_price, -r.match, r.offering.id))
+        -relevance(r), r.value_price, -r.match, r.offering.id))
     kinds = {mod for r in inside for mod in r.offering.modalities}
 
     def may_follow(o: Offering) -> bool:
@@ -1069,6 +1076,12 @@ def model_rating(o: Offering, model: str | None) -> float:
     rated = [p for name, (family, p) in (o.models or {}).items()
              if p is not None and (model is None or name == model or family == model)]
     return float(max(rated)) if rated else value_ranking.NEUTRAL_RATING
+
+
+def _rated(o: Offering, model: str | None) -> bool:
+    """A leaderboard prior stands behind `model_rating` (not the neutral 3.0 of a model nobody rated)."""
+    return any(p is not None and (model is None or name == model or family == model)
+               for name, (family, p) in (o.models or {}).items())
 
 
 def best_model(o: Offering, model: str | None) -> str | None:

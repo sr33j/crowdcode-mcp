@@ -136,7 +136,10 @@ jobs:
 - `index_probes` sends one unpaid request per tracked resource per day,
   spread across the hours. It uses the `CrowdCodeIndex/1` User-Agent, sends
   the seller's example body (never an empty one), follows no redirects, and
-  calls public hosts only. Results go to `index_observations`. Price, payee
+  calls public hosts only. A route whose probe URL still holds a template
+  parameter is probed at the last URL a purchase of it succeeded at; without
+  one, a 404 there is `placeholder_not_found`, which the reliability rule
+  counts as inconclusive. Results go to `index_observations`. Price, payee
   and liveness changes go to `index_changes`. `index_resource_signals` is what
   the reliability rule reads.
 
