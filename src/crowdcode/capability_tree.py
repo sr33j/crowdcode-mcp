@@ -2112,6 +2112,20 @@ def entry_payload(row: dict[str, Any], entry_id: str) -> dict[str, Any] | None:
     return payload
 
 
+def unknown_entry_payload(row: dict[str, Any], entry_id: str) -> dict[str, Any]:
+    """The 404 for an id this version does not have, naming what it does have:
+    the leaves of the node the id starts with, else the top nodes."""
+    entry_id = entry_id.strip().lower()
+    nodes = row["tree"].get("nodes") or []
+    prefix = entry_id.split(".", 1)[0]
+    parent = next((node for node in nodes if node["id"] == prefix), None)
+    known = [leaf["id"] for leaf in parent["leaves"]] if parent else [node["id"] for node in nodes]
+    where = f"{parent['id']}'s leaves are" if parent else "top nodes are"
+    return {"ok": False, "error_code": "unknown_node", "version": row["version"],
+            "node": parent["id"] if parent else None, "known": known,
+            "error": f"no node or leaf {entry_id!r} in tree v{row['version']}; {where}: {', '.join(known)}"}
+
+
 def full_entry(row: dict[str, Any], entry_id: str) -> dict[str, Any] | None:
     found = find_entry(row["tree"], entry_id)
     if not found:

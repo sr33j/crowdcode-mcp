@@ -2064,19 +2064,35 @@ async def reliability_lookup(request: Request) -> JSONResponse:
     return JSONResponse({"ok": False, "error_code": "invalid_request", "error": "pass url (and method), state or tier"},
                         status_code=400)
 
-def _tree_row(which: str | None) -> dict[str, Any] | None:
+def _tree_row(which: str | None) -> tuple[dict[str, Any] | None, dict[str, Any] | None]:
+    """The version asked for, and the current published one when that is a
+    number that is not stored (pruned or never built): (row, current)."""
     from crowdcode import capability_tree
     with connect() as conn:
         if which in (None, "", "current"):
-            return capability_tree.latest(conn, published_only=True)
+            return capability_tree.latest(conn, published_only=True), None
         if which == "candidate":
-            return capability_tree.latest(conn, published_only=False)
-        return capability_tree.get_version(conn, int(which))
+            return capability_tree.latest(conn, published_only=False), None
+        row = capability_tree.get_version(conn, int(which))
+        return row, None if row is not None else capability_tree.latest(conn, published_only=True)
 
 
 def _tree_payload(which: str | None, entry: str | None, full: bool) -> tuple[dict[str, Any], int]:
     from crowdcode import capability_tree
-    row = _tree_row(which)
+    row, current = _tree_row(which)
+    requested: int | None = None
+    if row is None and current is not None:
+        if entry is None:
+            # The version itself: a caller pinning a number (W8's gate) must
+            # learn it is gone, not read another version under its name.
+            return {"ok": False, "error_code": "unknown_version", "current_version": current["version"],
+                    "error": f"tree v{which} is not served (only the newest builds are kept); "
+                             f"the current version is v{current['version']}"}, 404
+        # A run keeps the version it started on for days, and builds are
+        # hourly, so its version is pruned while it runs (w159: run 7ea691d7
+        # held v357 and every node answered 404). Its node reads come from
+        # the current tree; `requested_version` says so.
+        row, requested = current, int(which)  # type: ignore[arg-type]
     if row is None:
         return {"ok": False, "error_code": "no_tree", "error": "no capability tree has been built yet"}, 404
     if entry is None:
@@ -2086,9 +2102,8 @@ def _tree_payload(which: str | None, entry: str | None, full: bool) -> tuple[dic
         return capability_tree.summary_payload(row), 200
     payload = (capability_tree.full_entry if full else capability_tree.entry_payload)(row, entry)
     if payload is None:
-        return {"ok": False, "error_code": "unknown_node",
-                "error": "no node or leaf with this id in this version"}, 404
-    return payload, 200
+        return capability_tree.unknown_entry_payload(row, entry), 404
+    return ({**payload, "requested_version": requested} if requested is not None else payload), 200
 
 
 async def capability_tree_route(request: Request) -> JSONResponse:
