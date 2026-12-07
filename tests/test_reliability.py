@@ -234,6 +234,10 @@ def test_dead_is_bad_unless_a_paid_call_succeeded_since():
     rejected = [probe(d, ok=False, error_code="probe_body_rejected", status=400) for d in (0.1, 1.1, 2.1)]
     r = evaluate(offering(endpoints=[endpoint(last_probes=rejected)]))
     assert r["tier"] == "new" and any("probes inconclusive" in x for x in r["reasons"])
+    # Nor does a 404 for a template parameter the probe had no value for (w163: Drip).
+    unfilled = [probe(d, ok=False, error_code="placeholder_not_found", status=404) for d in (0.1, 1.1, 2.1)]
+    r = evaluate(offering(endpoints=[endpoint(last_probes=unfilled)]))
+    assert r["tier"] == "new" and any("probes inconclusive" in x for x in r["reasons"])
 
 
 def test_a_price_above_twice_its_median_is_bad():

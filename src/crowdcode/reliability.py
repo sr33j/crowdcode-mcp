@@ -71,7 +71,9 @@ TIER_STATE = {"bad": "unreliable", "proven": "reliable", "popular": "reliable", 
 # Probes
 PROBE_WINDOW = 3  # the probes the rule reads, newest first
 DOWN_AFTER_FAILED = 3  # bad: this many failed probes in a row (the whole window)
-INCONCLUSIVE_PROBE_ERRORS = frozenset({"probe_body_rejected"})
+# The service answered, but about the probe's own made-up request: a body it refused, or a
+# template parameter (`/:postSlug`) it had nothing at (index_probe.PLACEHOLDER_NOT_FOUND, w163).
+INCONCLUSIVE_PROBE_ERRORS = frozenset({"probe_body_rejected", "placeholder_not_found"})
 PAYEE_WINDOW = timedelta(days=7)
 PRICE_MAX_MULTIPLE = Decimal(2)
 # The delivery prior from outside evidence: (alpha, beta)

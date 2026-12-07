@@ -41,7 +41,8 @@ INDEX_RECALL_FLOOR = 0.70
 INDEX_MRR_FLOOR = 0.80
 INDEX_HIT_FLOOR = 0.87
 SEEDS = (20261117, 1, 2, 3, 4)
-DRIP = "https://dripstack.xyz/api/v1/publications/{publicationSlug}/{postSlug}"
+# Drip at its address now; the snapshot reads its old one as this (snapshot.MOVED).
+DRIP = "https://dripstack.com/api/v2/x402/sources/{sourceSlug}/{postSlug}"
 OWNER = "is there a service on CrowdCode that will get me really good sell-side reports / investment memos?"
 
 

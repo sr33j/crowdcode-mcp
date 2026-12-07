@@ -68,8 +68,8 @@ def managed_db(db, monkeypatch):
     return conn
 
 
-def submit(nonce, account=OWNER):
-    identity = build_identity(api_endpoint="https://example.com/ocr")
+def submit(nonce, account=OWNER, endpoint="https://example.com/ocr"):
+    identity = build_identity(api_endpoint=endpoint)
     args = dict(api_endpoint=identity.api_endpoint, rating=2, reason="Dropped a table column",
                 task_context="Comparing annual reports", review_nonce=nonce,
                 reviewer_wallet=account.address)
@@ -118,6 +118,27 @@ def test_delete_removes_content_replays_scores_and_rejects_old_submission(manage
     _, retry = submit("delete_123")
     assert retry["error_code"] == "review_deleted"
     assert not server.delete_my_review(review_id=review_id, **proof("delete", review_id=review_id))["deleted"]
+
+
+def test_deleting_one_review_keeps_other_services_narratives(managed_db):
+    """w163: one deletion blanked every listing's summary, and with it the search text of
+    listings whose reviews were their only description (Greptile, for "AI code review")."""
+    conn = managed_db
+    _, mine = submit("mine_123")
+    _, also_mine = submit("mine_456", endpoint="https://example.com/translate")
+    _, theirs = submit("theirs_123", OTHER, endpoint="https://example.org/review-code")
+    assert mine["accepted"] and also_mine["accepted"] and theirs["accepted"]
+    conn.execute("update services set review_summary = jsonb_build_object('pros', jsonb_build_array(id)), last_summarized_at = now()")
+    assert server.delete_my_review(review_id=mine["review_id"], **proof("delete", review_id=mine["review_id"]))["deleted"]
+    rows = {r["id"]: r for r in conn.execute("select id, review_summary, last_summarized_at from services").fetchall()}
+    # The reviewed service's narrative may quote the review: gone.
+    assert rows[mine["service_id"]]["review_summary"] is None
+    # The reviewer's other service keeps its text until it is rewritten under their new trust.
+    assert rows[also_mine["service_id"]]["review_summary"] == {"pros": [also_mine["service_id"]]}
+    assert rows[also_mine["service_id"]]["last_summarized_at"] is None
+    # Someone else's service is untouched.
+    assert rows[theirs["service_id"]]["review_summary"] == {"pros": [theirs["service_id"]]}
+    assert rows[theirs["service_id"]]["last_summarized_at"] is not None
 
 
 def test_deletion_cannot_be_undone_by_inflight_summary(managed_db, monkeypatch):

@@ -1,5 +1,5 @@
 {
- "about": "Every verdict behind cases.json `also` (SRI-115 W10, 2026-11-17): for each case, each candidate a search returned that was not already expected, judged from its URL, name, description and input fields by an independent model judge that never saw either ranking. relevant: it answers the intent as well as the expected services.",
+ "about": "Every verdict behind cases.json `also` (SRI-115 W10, 2026-11-17): for each case, each candidate a search returned that was not already expected, judged from its URL, name, description and input fields by an independent model judge that never saw either ranking. relevant: it answers the intent as well as the expected services. 2026-12-07 (w163): the same procedure over the ~141k-offering production index; those verdicts carry \"judged\": \"2026-12-07\".",
  "verdicts": {
   "sell-side-owner": {
    "https://agentpay.tools/tools/pre_trade_check/call": {
@@ -121,6 +121,26 @@
    "https://search.cyberwarex.com/news": {
     "relevant": false,
     "why": "General news headlines, not sell-side research"
+   },
+   "https://402post.com/v1/posts": {
+    "relevant": false,
+    "why": "classifieds board, not research",
+    "judged": "2026-12-07"
+   },
+   "https://agents.204-168-199-108.sslip.io/v1/company/sec-summary": {
+    "relevant": false,
+    "why": "SEC filing digest, not an investment memo",
+    "judged": "2026-12-07"
+   },
+   "https://x402.ottoai.services/crypto-news": {
+    "relevant": false,
+    "why": "crypto headlines, not research reports",
+    "judged": "2026-12-07"
+   },
+   "https://x402.freeq.one/tools/sec_form_144_sale_notices": {
+    "relevant": false,
+    "why": "Form 144 insider sale notices only",
+    "judged": "2026-12-07"
    }
   },
   "sell-side-research-reports": {
@@ -183,6 +203,16 @@
    "https://www.x402pulse.dev/v1/politics/congress-trades": {
     "relevant": false,
     "why": "Congress trades, not research reports"
+   },
+   "https://agent-tools-7936.onrender.com/market/report": {
+    "relevant": false,
+    "why": "x402 market report, not equity research",
+    "judged": "2026-12-07"
+   },
+   "https://lumen-peg.agent-arena-base.workers.dev/v1/equity/brief": {
+    "relevant": true,
+    "why": "sell-side style one-company research brief",
+    "judged": "2026-12-07"
    }
   },
   "sell-side-equity": {
@@ -249,6 +279,16 @@
    "https://www.x402pulse.dev/v1/politics/congress-trades": {
     "relevant": false,
     "why": "Congress trades, not research reports"
+   },
+   "https://daten.halowerk.com/v1/sec-equity-financing-fraction": {
+    "relevant": false,
+    "why": "single SEC equity ratio, not a research report",
+    "judged": "2026-12-07"
+   },
+   "https://daten.halowerk.com/v1/sec-equity-book-value-change": {
+    "relevant": false,
+    "why": "SEC book equity changes, not a research report",
+    "judged": "2026-12-07"
    }
   },
   "investment-memo-analyst": {
@@ -307,6 +347,16 @@
    "https://x402.tbs-digital.com/sec/facts": {
     "relevant": false,
     "why": "Raw XBRL financial facts, not an analyst report or memo"
+   },
+   "https://cn-data-x402.cn-data-x402-worker.workers.dev/cn/research-reports": {
+    "relevant": false,
+    "why": "A-share report metadata only, not the reports",
+    "judged": "2026-12-07"
+   },
+   "https://api.syntalic.com/v1/analyst/category-summary": {
+    "relevant": false,
+    "why": "vague description; unclear",
+    "judged": "2026-12-07"
    }
   },
   "bank-research": {
@@ -381,6 +431,16 @@
    "https://api.marketintelligenceapi.com/api/v1/report/:symbol": {
     "relevant": true,
     "why": "Full research report on a stock"
+   },
+   "https://api.tickersfeed.net/analyze/stock/:symbol": {
+    "relevant": true,
+    "why": "AI stock analysis report for US equities",
+    "judged": "2026-12-07"
+   },
+   "https://dinn-pasy.onrender.com/api/paid/research": {
+    "relevant": false,
+    "why": "tokenized-stock/crypto research, not bank research",
+    "judged": "2026-12-07"
    }
   },
   "investment-memo-nvda": {
@@ -431,6 +491,16 @@
    "https://signal-api.shicoars.workers.dev/p/regime-nvdab": {
     "relevant": false,
     "why": "Tokenized NVDAB/USDT trend signal, not an investment memo"
+   },
+   "https://mcp.digitalway.de/v1/nvidia/intel": {
+    "relevant": false,
+    "why": "earnings news tracker, not an investment memo",
+    "judged": "2026-12-07"
+   },
+   "https://nvd.kopachelli.workers.dev/v1/cves": {
+    "relevant": false,
+    "why": "CVE database, unrelated",
+    "judged": "2026-12-07"
    }
   },
   "newsletter-stock-picks": {
@@ -497,6 +567,11 @@
    "https://api.stocktrends.com/v1/agent/screener/top": {
     "relevant": false,
     "why": "Trend screener, not investor picks"
+   },
+   "https://x402stock.xyz/api/v1/gainers": {
+    "relevant": false,
+    "why": "top gainers feed, not investor picks",
+    "judged": "2026-12-07"
    }
   },
   "sec-filings": {
@@ -591,6 +666,16 @@
    "https://api.mekler.ai/v1/finance/filings/find-company-filings": {
     "relevant": true,
     "why": "Finds SEC filings by company and form"
+   },
+   "https://agent-data-tools.revmesh2074.workers.dev/sec/edgar": {
+    "relevant": true,
+    "why": "SEC EDGAR filings incl. 10-K by ticker",
+    "judged": "2026-12-07"
+   },
+   "https://aipaygen.com/v1/sec_filings": {
+    "relevant": true,
+    "why": "SEC EDGAR recent filings incl. 10-K with links",
+    "judged": "2026-12-07"
    }
   },
   "insider-filings": {
@@ -763,6 +848,16 @@
    "https://borro.markets/paid/prices": {
     "relevant": false,
     "why": "Stock token on-chain prices for arbitrage"
+   },
+   "https://api.realtimeapi.ai/v1/stockmarket/companies/quotes": {
+    "relevant": true,
+    "why": "batch current stock quotes",
+    "judged": "2026-12-07"
+   },
+   "https://api.stocktrends.com/v1/prices/latest": {
+    "relevant": false,
+    "why": "weekly price row, not a current quote",
+    "judged": "2026-12-07"
    }
   },
   "crypto-price": {
@@ -897,6 +992,26 @@
    "https://api.oblique.markets/api/v1/paid/crypto-price": {
     "relevant": true,
     "why": "Current USD price by token symbol"
+   },
+   "https://coord.taifoon.dev/v1/x402/class/market.price": {
+    "relevant": false,
+    "why": "only BTC/ETH/SOL and futures, not any token",
+    "judged": "2026-12-07"
+   },
+   "https://keyronne.com/api/price": {
+    "relevant": true,
+    "why": "current USD prices for any crypto asset",
+    "judged": "2026-12-07"
+   },
+   "https://agent-data-tools.revmesh2074.workers.dev/price/tokens": {
+    "relevant": true,
+    "why": "USD token prices by ticker or address",
+    "judged": "2026-12-07"
+   },
+   "https://x402.tbs-digital.com/crypto/bundle": {
+    "relevant": true,
+    "why": "price_usd per token up to 50",
+    "judged": "2026-12-07"
    }
   },
   "fx-convert": {
@@ -1011,6 +1126,16 @@
    "https://x402-trends-server.onrender.com/api/exchange-rate": {
     "relevant": true,
     "why": "Fiat currency conversion with rates"
+   },
+   "https://pagetext.yashil.workers.dev/fx": {
+    "relevant": true,
+    "why": "ECB rates with amount conversion",
+    "judged": "2026-12-07"
+   },
+   "https://x402-weather.onrender.com/fx": {
+    "relevant": true,
+    "why": "ECB rates with amount conversion",
+    "judged": "2026-12-07"
    }
   },
   "funding-rates": {
@@ -1101,6 +1226,31 @@
    "https://api.agent-data.workers.dev/api/v1/funding": {
     "relevant": true,
     "why": "Funding rates including Hyperliquid"
+   },
+   "https://cryptofeed402.site/funding/extreme?": {
+    "relevant": true,
+    "why": "Hyperliquid extreme funding rates",
+    "judged": "2026-12-07"
+   },
+   "https://beggar-bot-demand.beggarbot.workers.dev/v1/perp/funding-rate": {
+    "relevant": true,
+    "why": "Hyperliquid perp funding rates",
+    "judged": "2026-12-07"
+   },
+   "https://x402.swaphunt.dev/v1/derivatives/funding-rates/top": {
+    "relevant": true,
+    "why": "top Hyperliquid funding rates",
+    "judged": "2026-12-07"
+   },
+   "https://beggar-bot-demand.beggarbot.workers.dev/v1/perpfunding": {
+    "relevant": true,
+    "why": "Hyperliquid perp funding rates",
+    "judged": "2026-12-07"
+   },
+   "https://defi-signals.org/defi/funding-rates": {
+    "relevant": false,
+    "why": "OKX/Kraken/dYdX, not Hyperliquid",
+    "judged": "2026-12-07"
    }
   },
   "tts-mp3": {
@@ -1339,6 +1489,11 @@
    "https://siroagent.com/v1/eleven-v3": {
     "relevant": true,
     "why": "ElevenLabs text-to-speech narration audio"
+   },
+   "https://www.trezalabs.com/api/x402/speech": {
+    "relevant": true,
+    "why": "text to speech MP3",
+    "judged": "2026-12-07"
    }
   },
   "image-generation": {
@@ -1409,6 +1564,16 @@
    "https://www.amnt.io/api/agent/amnt/gpt-image-2-low": {
     "relevant": true,
     "why": "GPT Image 2 text-to-image generation"
+   },
+   "https://vaaya.ai/api/run/fal/generate": {
+    "relevant": true,
+    "why": "fal image generation from prompt",
+    "judged": "2026-12-07"
+   },
+   "https://api.glianalabs.com/x402/gpt-6.2-astra": {
+    "relevant": false,
+    "why": "text generation model, not image",
+    "judged": "2026-12-07"
    }
   },
   "image-generation-long": {
@@ -1491,6 +1656,16 @@
    "https://www.amnt.io/api/agent/amnt/gpt-image-2-low": {
     "relevant": true,
     "why": "Text-to-image generation; public URL not checkable from description"
+   },
+   "https://vaaya.ai/api/run/fal/generate": {
+    "relevant": true,
+    "why": "fal image generation from prompt",
+    "judged": "2026-12-07"
+   },
+   "https://api.glianalabs.com/x402/gpt-6.2-astra": {
+    "relevant": false,
+    "why": "text generation model, not image",
+    "judged": "2026-12-07"
    }
   },
   "image-edit": {
@@ -1553,6 +1728,11 @@
    "https://stablestudio.dev/api/generate/nano-banana-pro/edit": {
     "relevant": true,
     "why": "edits input image with Nano Banana Pro"
+   },
+   "https://sol.blockrun.ai/api/v1/images/image2image": {
+    "relevant": true,
+    "why": "Nano Banana Pro image editing",
+    "judged": "2026-12-07"
    }
   },
   "video-generation": {
@@ -1619,6 +1799,21 @@
    "https://stablestudio.dev/api/generate/veo-3.1/generate": {
     "relevant": true,
     "why": "Veo 3.1 text-to-video generation"
+   },
+   "https://www.trezalabs.com/api/x402/video": {
+    "relevant": true,
+    "why": "text-to-video generation",
+    "judged": "2026-12-07"
+   },
+   "https://vaaya.ai/api/run/fal/generate": {
+    "relevant": true,
+    "why": "fal video generation",
+    "judged": "2026-12-07"
+   },
+   "https://siroagent.com/v1/kling-4": {
+    "relevant": true,
+    "why": "Kling 4 5s video generation",
+    "judged": "2026-12-07"
    }
   },
   "music-generation": {
@@ -1709,6 +1904,21 @@
    "https://siroagent.com/v1/eleven-v3": {
     "relevant": false,
     "why": "text-to-speech, not music generation"
+   },
+   "https://www.trezalabs.com/api/x402/music": {
+    "relevant": true,
+    "why": "music generation from description",
+    "judged": "2026-12-07"
+   },
+   "https://x402.aispace.bot/api/v1/audio/queue": {
+    "relevant": true,
+    "why": "async music track generation",
+    "judged": "2026-12-07"
+   },
+   "https://music.jamesbpollack.com/api/x402/search": {
+    "relevant": false,
+    "why": "music search, not generation",
+    "judged": "2026-12-07"
    }
   },
   "meme": {
@@ -1755,6 +1965,11 @@
    "https://www.trezalabs.com/api/x402/clip": {
     "relevant": false,
     "why": "YouTube clip captioning, not meme image"
+   },
+   "https://x402.spawndra.com/x402/services/ofr_a1bad2415d9f4839": {
+    "relevant": true,
+    "why": "generates captioned cat meme image",
+    "judged": "2026-12-07"
    }
   },
   "youtube-download": {
@@ -1817,6 +2032,26 @@
    "https://api.sumvid.app/v1/transcript": {
     "relevant": false,
     "why": "transcript only, no video download"
+   },
+   "https://tanod.dev/v1/youtube/transcript": {
+    "relevant": false,
+    "why": "captions only, no media download",
+    "judged": "2026-12-07"
+   },
+   "https://continuumdesk.xyz:8001/v1/youtube": {
+    "relevant": false,
+    "why": "search metadata, no download",
+    "judged": "2026-12-07"
+   },
+   "https://mpp.orthogonal.com/serper/videos": {
+    "relevant": false,
+    "why": "video search results, no download",
+    "judged": "2026-12-07"
+   },
+   "https://mpp.orthogonal.com/fiber/v1/youtube/transcript": {
+    "relevant": false,
+    "why": "transcript only, no download",
+    "judged": "2026-12-07"
    }
   },
   "ocr": {
@@ -1883,6 +2118,16 @@
    "https://agent-tools-production-e6aa.up.railway.app/v1/ocr": {
     "relevant": true,
     "why": "OCR for photos and scans"
+   },
+   "https://agent402.tools/api/image-ocr": {
+    "relevant": true,
+    "why": "image OCR text extraction",
+    "judged": "2026-12-07"
+   },
+   "https://agent-data-tools.revmesh2074.workers.dev/describe": {
+    "relevant": false,
+    "why": "vision description, not OCR",
+    "judged": "2026-12-07"
    }
   },
   "send-email": {
@@ -1953,6 +2198,16 @@
    "https://api.inboxguardstest.com/v1/report": {
     "relevant": false,
     "why": "Spam deliverability test, not sending"
+   },
+   "https://mpp.orthogonal.com/didit/v3/email/send": {
+    "relevant": false,
+    "why": "sends verification codes only",
+    "judged": "2026-12-07"
+   },
+   "https://win.oneshotagent.com/v1/tools/lookup/person-email-status": {
+    "relevant": false,
+    "why": "deliverability check, does not send",
+    "judged": "2026-12-07"
    }
   },
   "email-sending": {
@@ -2015,6 +2270,21 @@
    "https://win.oneshotagent.com/v1/tools/email/send": {
     "relevant": true,
     "why": "Sends email"
+   },
+   "https://win.oneshotagent.com/v1/tools/lookup/person-email-status": {
+    "relevant": false,
+    "why": "deliverability check, does not send",
+    "judged": "2026-12-07"
+   },
+   "https://x402-web-tools.onrender.com/api/email-domain-check": {
+    "relevant": false,
+    "why": "domain/MX check, does not send",
+    "judged": "2026-12-07"
+   },
+   "https://mpp.orthogonal.com/didit/v3/email/send": {
+    "relevant": false,
+    "why": "sends verification codes only",
+    "judged": "2026-12-07"
    }
   },
   "email-outreach": {
@@ -2129,6 +2399,21 @@
    "https://mpp.api.agentmail.to/v0/inboxes/:inbox_id/drafts/:draft_id/send": {
     "relevant": false,
     "why": "sends existing draft only; needs prior draft creation"
+   },
+   "https://uunqs-38-190-144-122.run.pinggy-free.link/api/email": {
+    "relevant": false,
+    "why": "email lookup/extraction, not sending",
+    "judged": "2026-12-07"
+   },
+   "https://ycjkw-38-190-144-122.run.pinggy-free.link/api/email": {
+    "relevant": false,
+    "why": "email lookup/extraction, not sending",
+    "judged": "2026-12-07"
+   },
+   "https://mpp.orthogonal.com/didit/v3/email/send": {
+    "relevant": false,
+    "why": "sends verification codes only",
+    "judged": "2026-12-07"
    }
   },
   "disposable-inbox": {
@@ -2295,6 +2580,11 @@
    "https://mpp.api.agentmail.to/v0/inboxes/:inbox_id/messages/:message_id/reply": {
     "relevant": false,
     "why": "acts on existing inbox, does not create one"
+   },
+   "https://mpp.orthogonal.com/agentmail/v0/inboxes": {
+    "relevant": true,
+    "why": "creates an email inbox",
+    "judged": "2026-12-07"
    }
   },
   "phone-call": {
@@ -2349,6 +2639,11 @@
    "https://api.gadgethumans.com/contacts": {
     "relevant": false,
     "why": "Extracts contact details; does not place calls"
+   },
+   "https://ton.halowerk.com/v1/voicemail-triage": {
+    "relevant": false,
+    "why": "voicemail text triage, no phone call",
+    "judged": "2026-12-07"
    }
   },
   "sms": {
@@ -2485,6 +2780,21 @@
    "https://app.gtxagent.com/x402/aggregate/x-search": {
     "relevant": true,
     "why": "Searches recent X posts"
+   },
+   "https://social.duoleads.com/v1/reddit/search": {
+    "relevant": false,
+    "why": "Reddit search, not X",
+    "judged": "2026-12-07"
+   },
+   "https://tanod.dev/v1/social/search": {
+    "relevant": false,
+    "why": "Bluesky/HN, explicitly not X",
+    "judged": "2026-12-07"
+   },
+   "https://api.socialfetch.dev/v1/reddit/search": {
+    "relevant": false,
+    "why": "Reddit search, not X",
+    "judged": "2026-12-07"
    }
   },
   "web-search": {
@@ -2587,6 +2897,21 @@
    "https://x402.orthogonal.com/serper/search": {
     "relevant": true,
     "why": "Google web search"
+   },
+   "https://agent.pocket.network/v1/agentsearch-web-search-v1": {
+    "relevant": true,
+    "why": "general web search",
+    "judged": "2026-12-07"
+   },
+   "https://glim.sh/api/v1/web/search": {
+    "relevant": true,
+    "why": "general web search",
+    "judged": "2026-12-07"
+   },
+   "https://api.webintel-api.workers.dev/api/search/google-news": {
+    "relevant": false,
+    "why": "Google News only, not general web search",
+    "judged": "2026-12-07"
    }
   },
   "web-research-citations": {
@@ -2689,6 +3014,11 @@
    "https://x402.orthogonal.com/serper/news": {
     "relevant": true,
     "why": "Google News search with sources"
+   },
+   "https://research.halowerk.com/v1/news-search-headlines": {
+    "relevant": true,
+    "why": "news search with sources and excerpts",
+    "judged": "2026-12-07"
    }
   },
   "article-extract": {
@@ -2799,6 +3129,21 @@
    "https://api.webbersites.com/api/summarize": {
     "relevant": false,
     "why": "Extractive summary, not full text"
+   },
+   "https://onchaincheck.dev/web/extract": {
+    "relevant": true,
+    "why": "URL to clean article Markdown",
+    "judged": "2026-12-07"
+   },
+   "https://agent-data-tools.revmesh2074.workers.dev/describe": {
+    "relevant": false,
+    "why": "image description, not page extraction",
+    "judged": "2026-12-07"
+   },
+   "https://pagetext.apexlabs-cloudflare.workers.dev/v1/convert": {
+    "relevant": true,
+    "why": "URL/HTML to readable Markdown",
+    "judged": "2026-12-07"
    }
   },
   "page-to-markdown": {
@@ -2897,6 +3242,21 @@
    "https://pagetext.apexlabs-cloudflare.workers.dev/v1/convert": {
     "relevant": true,
     "why": "Web page to Markdown"
+   },
+   "https://tanod.dev/v1/render": {
+    "relevant": true,
+    "why": "web page to Markdown",
+    "judged": "2026-12-07"
+   },
+   "https://x402-tools.com/v1/markdown": {
+    "relevant": true,
+    "why": "web page to Markdown",
+    "judged": "2026-12-07"
+   },
+   "https://agent-data-tools.revmesh2074.workers.dev/extract": {
+    "relevant": true,
+    "why": "web page to Markdown",
+    "judged": "2026-12-07"
    }
   },
   "html-pdf": {
@@ -3003,6 +3363,16 @@
    "https://softbot-screenshot-mainnet.softbot.workers.dev/v1/pdf": {
     "relevant": false,
     "why": "URL-to-PDF only, no HTML input"
+   },
+   "https://quarterslot.dev/v1/convert/pdf": {
+    "relevant": true,
+    "why": "renders HTML to PDF",
+    "judged": "2026-12-07"
+   },
+   "https://api.x-402.online/v1/publish": {
+    "relevant": false,
+    "why": "hosts HTML page, no PDF",
+    "judged": "2026-12-07"
    }
   },
   "markdown-pdf": {
@@ -3127,6 +3497,11 @@
    "https://1gateway.dev/v1/files/visibility": {
     "relevant": false,
     "why": "Changes visibility of stored file, not upload"
+   },
+   "https://api.munition.io/v1/uploads": {
+    "relevant": true,
+    "why": "upload slot with public file URL",
+    "judged": "2026-12-07"
    }
   },
   "reddit": {
@@ -3205,6 +3580,11 @@
    "https://mpp.orthogonal.com/scrapecreators/v1/reddit/subreddit/search": {
     "relevant": false,
     "why": "Too vague; may search subreddits only"
+   },
+   "https://stablesocial.dev/api/reddit/search": {
+    "relevant": true,
+    "why": "Reddit post search",
+    "judged": "2026-12-07"
    }
   },
   "google-trends": {
@@ -3251,6 +3631,16 @@
    "https://api.weblens.dev/search/trends": {
     "relevant": true,
     "why": "Google Trends interest over time"
+   },
+   "https://api.gaents.com/v1/jobs/google-trends": {
+    "relevant": true,
+    "why": "Google Trends interest over time",
+    "judged": "2026-12-07"
+   },
+   "https://google-trends.use.x402atlas.com/trending-now": {
+    "relevant": false,
+    "why": "trending searches now, not over time",
+    "judged": "2026-12-07"
    }
   },
   "headless-browser": {
@@ -3349,6 +3739,21 @@
    "https://tools.miniframe.com.br/url-to-markdown": {
     "relevant": false,
     "why": "Page-to-markdown, not drivable session"
+   },
+   "https://mpp-browser.fmf-x402.workers.dev/mpp/browser/render": {
+    "relevant": false,
+    "why": "one-shot render, not drivable session",
+    "judged": "2026-12-07"
+   },
+   "https://api.gaents.com/v1/jobs/site-render": {
+    "relevant": false,
+    "why": "one-shot render, not drivable session",
+    "judged": "2026-12-07"
+   },
+   "https://www.stablebrowser.dev/api/sessions": {
+    "relevant": true,
+    "why": "creates Browserbase session",
+    "judged": "2026-12-07"
    }
   },
   "dns-lookup": {
@@ -3447,6 +3852,16 @@
    "https://delx.ai/mcp/tools/util_dns_lookup": {
     "relevant": true,
     "why": "Structured DNS records lookup"
+   },
+   "https://api.fetchx402.com/v1/tools/dns": {
+    "relevant": true,
+    "why": "structured DNS records",
+    "judged": "2026-12-07"
+   },
+   "https://api.kit-rx.com/v1/domain/dns": {
+    "relevant": true,
+    "why": "structured DNS records",
+    "judged": "2026-12-07"
    }
   },
   "geo-dns": {
@@ -3501,6 +3916,16 @@
    "https://apexfaucet.xyz/api/x402/dns-records": {
     "relevant": false,
     "why": "Plain DNS lookup; no per-country resolution or latency"
+   },
+   "https://grid402.online/api/v1/dns": {
+    "relevant": false,
+    "why": "plain DNS resolution, not per-country",
+    "judged": "2026-12-07"
+   },
+   "https://iamai.markets/api/x402/services/G6O0tWaevy5l": {
+    "relevant": false,
+    "why": "plain DNS lookup, not per-country",
+    "judged": "2026-12-07"
    }
   },
   "security-headers": {
@@ -3611,6 +4036,16 @@
    "https://tools.ipintel.ai/domain-health": {
     "relevant": false,
     "why": "DNS/email health, not HTTP headers"
+   },
+   "https://agentdata-api.com/api/market-pulse": {
+    "relevant": false,
+    "why": "crypto market data, unrelated",
+    "judged": "2026-12-07"
+   },
+   "https://api.x402toolshop.com/v1/x402-check": {
+    "relevant": false,
+    "why": "x402 payment term checker, not security headers",
+    "judged": "2026-12-07"
    }
   },
   "ics": {
@@ -3637,6 +4072,16 @@
    "https://fastx402.tools/ics-event": {
     "relevant": true,
     "why": "Generates .ics calendar invite"
+   },
+   "https://format.halowerk.com/v1/calendar-event-invite-from-details": {
+    "relevant": true,
+    "why": "ICS calendar invite generation",
+    "judged": "2026-12-07"
+   },
+   "https://agents.204-168-199-108.sslip.io/v1/calendar/invite": {
+    "relevant": true,
+    "why": "ICS calendar invite generation",
+    "judged": "2026-12-07"
    }
   },
   "json-validate": {
@@ -3687,6 +4132,16 @@
    "https://agent.kihustle.tech/services/json-schema-repair/jobs": {
     "relevant": false,
     "why": "Primarily JSON repair job, validation optional"
+   },
+   "https://mpp-docs.fmf-x402.workers.dev/mpp/json/validate": {
+    "relevant": true,
+    "why": "JSON Schema validation",
+    "judged": "2026-12-07"
+   },
+   "https://tools.ipintel.ai/json-schema-validator": {
+    "relevant": true,
+    "why": "JSON Schema validation",
+    "judged": "2026-12-07"
    }
   },
   "json-diff": {
@@ -3911,6 +4366,21 @@
    "https://tools.ipintel.ai/ip-lookup": {
     "relevant": true,
     "why": "IP geolocation lookup"
+   },
+   "https://amanchain-relay.gitajhd.workers.dev/api/x402/aman-geo-ip": {
+    "relevant": true,
+    "why": "IP geolocation",
+    "judged": "2026-12-07"
+   },
+   "https://agent-data-tools.revmesh2074.workers.dev/ip/geolocation": {
+    "relevant": true,
+    "why": "IP geolocation",
+    "judged": "2026-12-07"
+   },
+   "https://tools.halowerk.com/v1/geocode": {
+    "relevant": false,
+    "why": "address geocoding, not IP geolocation",
+    "judged": "2026-12-07"
    }
   },
   "cve": {
@@ -3949,6 +4419,16 @@
    "https://x402-hono-api.inraby.workers.dev/api/v1/cve-lookup": {
     "relevant": true,
     "why": "CVE ID lookup via OSV"
+   },
+   "https://api.boscolabs.dev/v1/package-vulns": {
+    "relevant": false,
+    "why": "package advisories, not CVE id lookup",
+    "judged": "2026-12-07"
+   },
+   "https://telesint.daligence.com/vulnerability": {
+    "relevant": false,
+    "why": "Telegram CTI signals, not CVE records",
+    "judged": "2026-12-07"
    }
   },
   "chain-info": {
@@ -4071,6 +4551,21 @@
    "https://x402.agentindex.world/base/network-info": {
     "relevant": true,
     "why": "Chain ID, block height, gas price"
+   },
+   "https://uunqs-38-190-144-122.run.pinggy-free.link/chain/base-gas-price": {
+    "relevant": false,
+    "why": "throwaway tunnel host (one of 120+ rotating ones); judge said: Base chain head block and gas price",
+    "judged": "2026-12-07"
+   },
+   "https://fmeyh-38-190-144-122.free.pinggy.net/chain/base-gas-price": {
+    "relevant": false,
+    "why": "throwaway tunnel host (one of 120+ rotating ones); judge said: Base chain head block and gas price",
+    "judged": "2026-12-07"
+   },
+   "https://ycjkw-38-190-144-122.run.pinggy-free.link/chain/base-gas-price": {
+    "relevant": false,
+    "why": "throwaway tunnel host (one of 120+ rotating ones); judge said: Base chain head block and gas price",
+    "judged": "2026-12-07"
    }
   },
   "llm-chat": {
@@ -4213,6 +4708,16 @@
    "https://siroagent.com/v1/claude-opus-5-5": {
     "relevant": true,
     "why": "Paid Claude Opus model call endpoint"
+   },
+   "https://x402.wowz.cloud/v1/messages": {
+    "relevant": true,
+    "why": "Claude messages LLM per request",
+    "judged": "2026-12-07"
+   },
+   "https://x402.wowz.cloud/v1/messages/flat": {
+    "relevant": true,
+    "why": "Claude messages LLM flat per request",
+    "judged": "2026-12-07"
    }
   },
   "code-review": {
@@ -4283,6 +4788,16 @@
    "https://blockrun.ai/api/v1/chat/completions": {
     "relevant": false,
     "why": "Generic LLM chat, not a PR code review service"
+   },
+   "https://forge.fizzl.eu/p/codeowners-match": {
+    "relevant": false,
+    "why": "CODEOWNERS matching, not code review",
+    "judged": "2026-12-07"
+   },
+   "https://research.halowerk.com/v1/gh-review-routing-files": {
+    "relevant": false,
+    "why": "review routing files, not code review",
+    "judged": "2026-12-07"
    }
   },
   "weather": {
@@ -4405,6 +4920,26 @@
    "https://webtools402.176-109-107-191.sslip.io/forecast": {
     "relevant": true,
     "why": "NWS weather forecast"
+   },
+   "https://x402.payperbyte.io/feeds/weather": {
+    "relevant": false,
+    "why": "only 5 fixed US cities",
+    "judged": "2026-12-07"
+   },
+   "https://x402.tbs-digital.com/weather/solar": {
+    "relevant": false,
+    "why": "solar radiation forecast only",
+    "judged": "2026-12-07"
+   },
+   "https://stabletravel.dev/api/flightaware/airports/:id/weather/forecast": {
+    "relevant": false,
+    "why": "aviation TAF for airports only",
+    "judged": "2026-12-07"
+   },
+   "https://x402.ottoai.services/weather": {
+    "relevant": true,
+    "why": "weather data and forecast for a location",
+    "judged": "2026-12-07"
    }
   },
   "water-gauge": {
@@ -4489,6 +5024,21 @@
    "https://agent-data-tools.revmesh2074.workers.dev/air-quality": {
     "relevant": true,
     "why": "Current air quality index"
+   },
+   "https://fmeyh-38-190-144-122.free.pinggy.net/data/air-quality": {
+    "relevant": false,
+    "why": "throwaway tunnel host (one of 120+ rotating ones); judge said: AQI and pollutants for a location",
+    "judged": "2026-12-07"
+   },
+   "https://fmeyh-38-190-144-122.free.pinggy.net/air-quality": {
+    "relevant": false,
+    "why": "throwaway tunnel host (one of 120+ rotating ones); judge said: AQI and pollutants for a location",
+    "judged": "2026-12-07"
+   },
+   "https://fmeyh-38-190-144-122.free.pinggy.net/api/air-quality": {
+    "relevant": false,
+    "why": "throwaway tunnel host (one of 120+ rotating ones); judge said: AQI and pollutants for a location",
+    "judged": "2026-12-07"
    }
   },
   "flights": {
@@ -4559,6 +5109,26 @@
    "https://stabletravel.dev/api/flightaware/airports/:id/weather/observations": {
     "relevant": false,
     "why": "Airport weather observations, not flight prices"
+   },
+   "https://stabletravel.dev/api/seats-aero/search": {
+    "relevant": false,
+    "why": "award availability, not prices",
+    "judged": "2026-12-07"
+   },
+   "https://router.sasona.ai/x402/goflightlabs-flight-data-by-date/payai": {
+    "relevant": false,
+    "why": "flight history by number, no prices",
+    "judged": "2026-12-07"
+   },
+   "https://x402engine.app/api/travel/flights": {
+    "relevant": true,
+    "why": "Google Flights search with prices",
+    "judged": "2026-12-07"
+   },
+   "https://stabletravel.dev/api/flightaware/airports/:id/flights/to/:dest_id": {
+    "relevant": false,
+    "why": "flight schedules, no prices",
+    "judged": "2026-12-07"
    }
   },
   "drug-info": {
@@ -4633,6 +5203,11 @@
    "https://api.agent-data.workers.dev/api/v1/science/druglabel": {
     "relevant": true,
     "why": "openFDA prescription drug label lookup"
+   },
+   "https://www.brainiac.software/api/v1/health-codes/fda-ndc-lookup": {
+    "relevant": true,
+    "why": "FDA NDC drug product lookup",
+    "judged": "2026-12-07"
    }
   },
   "fda-recalls": {
@@ -4683,6 +5258,16 @@
    "https://api.healthtravel-api.workers.dev/api/health/fda-recalls-enforcement": {
     "relevant": true,
     "why": "FDA drug recall enforcement reports"
+   },
+   "https://search.gedx402.com/v1/fda/recalls": {
+    "relevant": true,
+    "why": "FDA enforcement recall reports",
+    "judged": "2026-12-07"
+   },
+   "https://x402-factory.com/v1/recalls/vehicle": {
+    "relevant": false,
+    "why": "vehicle recalls only",
+    "judged": "2026-12-07"
    }
   },
   "company-enrich": {
@@ -4749,6 +5334,16 @@
    "https://enrich.agentdiet.dev/v1/b2b-account-firmographics": {
     "relevant": true,
     "why": "Domain firmographics enrichment"
+   },
+   "https://fetch.halowerk.com/company/enrich": {
+    "relevant": true,
+    "why": "company enrichment by domain",
+    "judged": "2026-12-07"
+   },
+   "https://x402.orthogonal.com/apollo/api/v1/organizations/enrich": {
+    "relevant": true,
+    "why": "company enrichment by domain",
+    "judged": "2026-12-07"
    }
   },
   "translate": {
@@ -4847,6 +5442,21 @@
    "https://agent-toolbox.zafermemon87.workers.dev/v1/translate": {
     "relevant": true,
     "why": "text translation supporting English target"
+   },
+   "https://mpp-ai.fmf-x402.workers.dev/mpp/translate": {
+    "relevant": true,
+    "why": "translates text between languages",
+    "judged": "2026-12-07"
+   },
+   "https://iamai.markets/api/x402/services/tu4zsEbHxedw": {
+    "relevant": true,
+    "why": "translates text into any language",
+    "judged": "2026-12-07"
+   },
+   "https://api.interzoid.com/translatetoany": {
+    "relevant": true,
+    "why": "detects and translates to any language",
+    "judged": "2026-12-07"
    }
   },
   "video-10s": {
@@ -4905,6 +5515,16 @@
    "https://api.glianalabs.com/x402/wan-2.7-i2v": {
     "relevant": false,
     "why": "Image-to-video only; query is plain video generation"
+   },
+   "https://vaaya.ai/api/run/fal/generate": {
+    "relevant": true,
+    "why": "fal video generation with model choice",
+    "judged": "2026-12-07"
+   },
+   "https://siroagent.com/v1/kling-4": {
+    "relevant": false,
+    "why": "fixed 5 s clips, not 10 s",
+    "judged": "2026-12-07"
    }
   },
   "video-cinematic": {
@@ -4959,6 +5579,16 @@
    "https://api.glianalabs.com/x402/wan-2.7-i2v": {
     "relevant": false,
     "why": "Image-to-video only; query is plain video generation"
+   },
+   "https://vaaya.ai/api/run/fal/generate": {
+    "relevant": true,
+    "why": "fal video generation (not added: this case's `also` is deliberately empty)",
+    "judged": "2026-12-07"
+   },
+   "https://siroagent.com/v1/kling-4": {
+    "relevant": true,
+    "why": "Kling 4 cinematic short video (not added: this case's `also` is deliberately empty)",
+    "judged": "2026-12-07"
    }
   },
   "image-to-video": {
@@ -5029,6 +5659,16 @@
    "https://stablestudio.dev/api/generate/veo-3.1/generate": {
     "relevant": false,
     "why": "No stated image input; separate i2v routes exist"
+   },
+   "https://vaaya.ai/api/run/fal/generate": {
+    "relevant": false,
+    "why": "no image input stated",
+    "judged": "2026-12-07"
+   },
+   "https://siroagent.com/v1/kling-4": {
+    "relevant": false,
+    "why": "no image input stated",
+    "judged": "2026-12-07"
    }
   },
   "veo-video": {
@@ -5059,6 +5699,11 @@
    "http://api.xona-agent.com/video/short-generation": {
     "relevant": false,
     "why": "No description"
+   },
+   "https://llmmedia.kopachelli.workers.dev/v1/video/google~veo-3.1-lite": {
+    "relevant": true,
+    "why": "Veo 3.1 Lite video generation",
+    "judged": "2026-12-07"
    }
   },
   "seedance-video": {
@@ -5153,6 +5798,11 @@
    "https://api.jarvisclaw.ai/v1/marketplace/api/image-edit": {
     "relevant": true,
     "why": "instruction-based image editing"
+   },
+   "https://sol.blockrun.ai/api/v1/images/image2image": {
+    "relevant": true,
+    "why": "Nano Banana Pro image editing",
+    "judged": "2026-12-07"
    }
   },
   "speech-to-text": {
@@ -5199,6 +5849,11 @@
    "https://x402.forgemesh.io/speech-generator": {
     "relevant": false,
     "why": "Text-to-speech, not transcription"
+   },
+   "https://medien.halowerk.com/v1/stt": {
+    "relevant": true,
+    "why": "audio transcription",
+    "judged": "2026-12-07"
    }
   },
   "llm-inference": {
@@ -5261,6 +5916,16 @@
    "https://siroagent.com/v1/claude-opus-5-5": {
     "relevant": true,
     "why": "Paid Claude Opus model inference endpoint"
+   },
+   "https://x402.wowz.cloud/v1/messages": {
+    "relevant": true,
+    "why": "Claude LLM inference",
+    "judged": "2026-12-07"
+   },
+   "https://x402.wowz.cloud/v1/messages/flat": {
+    "relevant": true,
+    "why": "Claude LLM inference",
+    "judged": "2026-12-07"
    }
   },
   "embeddings": {
@@ -5291,6 +5956,16 @@
    "https://watt.area21.io/v1/embeddings": {
     "relevant": true,
     "why": "text embeddings API"
+   },
+   "https://mpp-ai.fmf-x402.workers.dev/mpp/embeddings/bge-base": {
+    "relevant": true,
+    "why": "text embeddings bge-base",
+    "judged": "2026-12-07"
+   },
+   "https://mpp-ai.fmf-x402.workers.dev/mpp/embeddings/bge-small": {
+    "relevant": true,
+    "why": "text embeddings bge-small",
+    "judged": "2026-12-07"
    }
   },
   "upscale-image": {
@@ -5353,6 +6028,11 @@
    "https://api.jarvisclaw.ai/v1/marketplace/api/image-edit": {
     "relevant": false,
     "why": "general image editing, not upscaling"
+   },
+   "https://sol.blockrun.ai/api/v1/images/image2image": {
+    "relevant": false,
+    "why": "image editing, does not say it upscales",
+    "judged": "2026-12-07"
    }
   },
   "flux-image": {
@@ -5395,6 +6075,21 @@
    "https://ask.singitai.app/v1/models/venice-flux-2-pro/images": {
     "relevant": true,
     "why": "Flux 2 Pro text-to-image"
+   },
+   "https://vaaya.ai/api/run/fal/generate": {
+    "relevant": false,
+    "why": "flux not stated among its models",
+    "judged": "2026-12-07"
+   },
+   "https://api.glianalabs.com/x402/flux-3-image-klein": {
+    "relevant": true,
+    "why": "Flux 3 text-to-image",
+    "judged": "2026-12-07"
+   },
+   "https://seenly-video-clip.vercel.app/api/image/hd": {
+    "relevant": true,
+    "why": "Flux 3 image generation",
+    "judged": "2026-12-07"
    }
   },
   "screenshot": {
@@ -5465,6 +6160,21 @@
    "https://mpp.orthogonal.com/brand-dev/v1/brand/screenshot": {
     "relevant": true,
     "why": "Website screenshot"
+   },
+   "https://agent-data-tools.revmesh2074.workers.dev/describe": {
+    "relevant": false,
+    "why": "image description, not screenshot",
+    "judged": "2026-12-07"
+   },
+   "https://mpp.orthogonal.com/context-dev/web/screenshot": {
+    "relevant": true,
+    "why": "website screenshot capture",
+    "judged": "2026-12-07"
+   },
+   "https://web.cyberwarex.com/fetch": {
+    "relevant": false,
+    "why": "page content, not screenshot",
+    "judged": "2026-12-07"
    }
   },
   "whois": {
@@ -5563,6 +6273,31 @@
    "https://x402-gateway.blackwoodstate8.workers.dev/v1/domain-intel": {
     "relevant": true,
     "why": "Domain lookup including whois"
+   },
+   "https://mpp.orthogonal.com/fundable/company/search": {
+    "relevant": false,
+    "why": "company search, not WHOIS",
+    "judged": "2026-12-07"
+   },
+   "https://api.qonoro.ai/v1/domain-resolver/resolve": {
+    "relevant": false,
+    "why": "domain resolver, no WHOIS stated",
+    "judged": "2026-12-07"
+   },
+   "https://lookups.mtfit-mcp.workers.dev/api/check_domain": {
+    "relevant": true,
+    "why": "DNS plus WHOIS/RDAP",
+    "judged": "2026-12-07"
+   },
+   "https://2s.io/api/domain/intel": {
+    "relevant": true,
+    "why": "DNS plus WHOIS/RDAP",
+    "judged": "2026-12-07"
+   },
+   "https://dnspulse.waltsoft.net/v1/lookup": {
+    "relevant": false,
+    "why": "DNS/SSL/subdomains, no WHOIS",
+    "judged": "2026-12-07"
    }
   },
   "news-search": {
@@ -5637,6 +6372,11 @@
    "https://api.agentsearchhq.com/x402/v1/news": {
     "relevant": true,
     "why": "News article search"
+   },
+   "https://agent402.tools/api/search-news": {
+    "relevant": true,
+    "why": "recent news search",
+    "judged": "2026-12-07"
    }
   },
   "academic-papers": {
@@ -5683,6 +6423,11 @@
    "https://tensorfeed.ai/api/premium/research/citation-velocity": {
     "relevant": false,
     "why": "fixed ranking, no search"
+   },
+   "https://websearch.use.x402atlas.com/search": {
+    "relevant": false,
+    "why": "general web search, not papers",
+    "judged": "2026-12-07"
    }
   },
   "geocode": {
@@ -5789,6 +6534,16 @@
    "https://nojunk-geo.mick8511.workers.dev/reverse": {
     "relevant": false,
     "why": "reverse geocoding, wrong direction"
+   },
+   "https://datapercall.com/v1/geocode": {
+    "relevant": false,
+    "why": "Netherlands addresses only",
+    "judged": "2026-12-07"
+   },
+   "https://places.use.x402atlas.com/search": {
+    "relevant": false,
+    "why": "nearby places search, not geocoding",
+    "judged": "2026-12-07"
    }
   },
   "pdf-text": {
@@ -5909,6 +6664,11 @@
    "https://api.kadec0.xyz/v1/phone-validate": {
     "relevant": true,
     "why": "Phone validation and formatting"
+   },
+   "https://mpp-biz.fmf-x402.workers.dev/phone/validate": {
+    "relevant": true,
+    "why": "phone number validation",
+    "judged": "2026-12-07"
    }
   },
   "site-up": {
@@ -5963,6 +6723,112 @@
    "https://ignoreo.com/v1/site-check/check": {
     "relevant": false,
     "why": "Pre-payment warning signs, not uptime check"
+   },
+   "https://shop.lordevo.com/api/quick/site-check": {
+    "relevant": false,
+    "why": "URL risk check, not uptime",
+    "judged": "2026-12-07"
+   },
+   "https://x402.apidirect.io/v1/places/search": {
+    "relevant": false,
+    "why": "Google Maps places, unrelated",
+    "judged": "2026-12-07"
+   }
+  },
+  "browser-form-fill": {
+   "https://web.cyberwarex.com/fetch": {
+    "relevant": false,
+    "why": "read-only page fetch, cannot fill forms",
+    "judged": "2026-12-07"
+   },
+   "https://browser.gedx402.com/v1/page/markdown": {
+    "relevant": false,
+    "why": "static scrape, cannot fill forms",
+    "judged": "2026-12-07"
+   },
+   "https://api.agentsearchhq.com/x402/v1/render": {
+    "relevant": false,
+    "why": "one-shot render, not drivable",
+    "judged": "2026-12-07"
+   },
+   "https://websearch.use.x402atlas.com/extract": {
+    "relevant": false,
+    "why": "page extraction, cannot fill forms",
+    "judged": "2026-12-07"
+   },
+   "https://api.clawfetch.ai/fetch": {
+    "relevant": false,
+    "why": "scraper, cannot fill forms",
+    "judged": "2026-12-07"
+   },
+   "https://search.cyberwarex.com/contents": {
+    "relevant": false,
+    "why": "page reader, cannot fill forms",
+    "judged": "2026-12-07"
+   },
+   "https://api.x-402.online/v1/publish": {
+    "relevant": false,
+    "why": "HTML hosting, unrelated",
+    "judged": "2026-12-07"
+   },
+   "https://pagetext.apexlabs-cloudflare.workers.dev/v1/convert": {
+    "relevant": false,
+    "why": "markdown conversion, cannot fill forms",
+    "judged": "2026-12-07"
+   },
+   "https://mpp.trychannel3.com/v1/search": {
+    "relevant": false,
+    "why": "product search, unrelated",
+    "judged": "2026-12-07"
+   }
+  },
+  "browser-use-question": {
+   "https://web.cyberwarex.com/fetch": {
+    "relevant": false,
+    "why": "read-only page fetch, cannot fill forms",
+    "judged": "2026-12-07"
+   },
+   "https://x402.browserbase.com/browser/session/sess_7f3a9c2e/extend": {
+    "relevant": false,
+    "why": "extends existing session only",
+    "judged": "2026-12-07"
+   },
+   "https://x402.browserbase.com/browser/session/test-session-4471/extend": {
+    "relevant": false,
+    "why": "extends test session only",
+    "judged": "2026-12-07"
+   },
+   "https://mpp.trychannel3.com/v1/search": {
+    "relevant": false,
+    "why": "product search, unrelated",
+    "judged": "2026-12-07"
+   },
+   "https://api.onkernel.com/": {
+    "relevant": false,
+    "why": "vague root endpoint; unclear",
+    "judged": "2026-12-07"
+   }
+  },
+  "remote-browser-session": {
+   "https://agent402.tools/api/browser-session": {
+    "relevant": true,
+    "why": "multi-step session with click and type",
+    "judged": "2026-12-07"
+   },
+   "https://x402.browserbase.com/browser/session/sess_7f3a9c2e1b4d/extend": {
+    "relevant": false,
+    "why": "extends existing session only",
+    "judged": "2026-12-07"
+   },
+   "https://web.cyberwarex.com/fetch": {
+    "relevant": false,
+    "why": "read-only page fetch, not drivable",
+    "judged": "2026-12-07"
+   },
+   "https://www.stablebrowser.dev/api/sessions": {
+    "relevant": true,
+    "why": "creates Browserbase session",
+    "judged": "2026-12-07"
    }
   }
  }

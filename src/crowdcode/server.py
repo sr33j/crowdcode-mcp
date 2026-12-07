@@ -810,10 +810,18 @@ def delete_my_review(
                                 stored_canonical=row["payment_reference_canonical"])
         conn.execute("insert into deleted_review_keys(replay_key) values (%s) on conflict do nothing", (key,))
         conn.execute("delete from reviews where id = %s", (review_id,))
-        # Trust can affect scores and narrative selection for other services.
-        # Clear all derived narratives; a generation guards in-flight LLM jobs.
-        conn.execute("""update services set review_summary = null, last_summarized_at = null,
-                        review_revision = review_revision + 1""")
+        # The reviewed service's narrative may quote the review: it goes. The reviewer's trust
+        # moves, which can change which reviews are chosen for the other services they reviewed:
+        # those are rewritten as the summaries' budget allows, keeping their text meanwhile. A new
+        # revision guards in-flight LLM jobs. Clearing every service's narrative here (as it did)
+        # blanked 434 of 498 listings on 2026-11-30, at ~10 rewritten a day, and with them the
+        # search text of the ones whose reviews were their only description (w163).
+        conn.execute(
+            """update services
+               set review_summary = case when id = %s then null else review_summary end,
+                   last_summarized_at = null, review_revision = review_revision + 1
+               where id = %s or id in (select service_id from reviews where lower(reviewer_wallet) = %s)""",
+            (row["service_id"], row["service_id"], wallet))
         from crowdcode.cron import replay_scores
         replay_scores(conn, utc_now())
         conn.commit()

@@ -15,7 +15,9 @@ Etiquette (C1), enforced here:
 A probe is ``ok`` when the answer is a valid payment challenge: HTTP 402 with
 an x402 ``accepts`` entry (body or ``PAYMENT-REQUIRED`` header) or an MPP
 ``WWW-Authenticate: Payment`` challenge, naming a payee and an amount on Base,
-Solana or Tempo.
+Solana or Tempo. A route whose path still holds a template parameter is probed at
+the last URL a purchase of it succeeded at, when there is one (``index.due_targets``);
+otherwise a 404 there is ``placeholder_not_found``, which proves nothing either way.
 """
 
 from __future__ import annotations
@@ -55,6 +57,20 @@ class ProbeResult:
     asset: str | None = None
     latency_ms: int | None = None
     detail: str | None = None
+
+
+# A path still holding a template parameter (`/:postSlug`, `/{id}`): no catalog gave an example value.
+_UNFILLED = re.compile(r"/:[A-Za-z_][A-Za-z0-9_]*(?=/|$|\?)|\{[^}/]*\}|%7B[^/]*?%7D", re.IGNORECASE)
+# A 404 for such a path says the made-up id was not found, not that the route is gone: Drip's
+# `/sources/:sourceSlug/:postSlug` answers {"error":"Post not found."} and sold posts at that route
+# all along, until three of those made it `bad` and search stopped offering it (w163).
+PLACEHOLDER_NOT_FOUND = "placeholder_not_found"
+
+
+def unfilled(url: str) -> bool:
+    """The URL's path still has a template parameter in it."""
+    path = url.split("://", 1)[-1]
+    return _UNFILLED.search(path[path.find("/"):] if "/" in path else "") is not None
 
 
 # "AI model ID (e.g., gpt-4o-mini, claude-haiku-4.5)": the seller's own example.
@@ -257,6 +273,8 @@ def probe(client: httpx.Client, target: ProbeTarget,
                              detail=str(error)[:300])
     except httpx.HTTPError as error:
         result = ProbeResult(False, None, "http_error", detail=f"{type(error).__name__}: {error}"[:300])
+    if result.error_code == "http_404" and unfilled(target.url):
+        result.error_code = PLACEHOLDER_NOT_FOUND
     result.latency_ms = int((time.monotonic() - started) * 1000)
     return result
 

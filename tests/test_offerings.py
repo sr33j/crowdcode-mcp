@@ -267,6 +267,27 @@ def test_media_ranks_the_best_model_first_then_the_seller_most_likely_to_deliver
     assert result["services"][1].get("explore") is True  # an untried seller of the top model
 
 
+def test_among_models_nobody_rated_what_was_asked_for_comes_before_the_cheapest():
+    """w163: no leaderboard rates music models, so every music offering tied at neutral quality and
+    price decided: a $0.005 status poll (matched by nothing in the query, drawn in as a producer of
+    the leaf) came first, and a generator the query matched at 0.94 came 14th."""
+    def music(id, name, description, price, path, model=None):
+        o = offering(id, name, description, price=price, tier="popular", alpha=3, leaves=("audio.music",),
+                     endpoint=f"https://m{id}.example/{path}", model=model)
+        o.modalities = ("music",)
+        return o
+    catalog = [
+        music(1, "Locus", "Suno job lookup", 0.005, "suno/get-music-status", model="suno"),
+        music(2, "Stability AI", "Audio inpainting", 0.004, "stability-ai/audio-inpaint"),
+        music(3, "Music generator", "Music generation: text to an audio track", 0.06, "api/v1/audio/generations"),
+    ]
+    ranked = endpoints(search(OfferingIndex(catalog), "music generation text to audio track", seed=1))
+    assert ranked[0] == "https://m3.example/api/v1/audio/generations"
+    # A rated model still outranks an unrated one, and price still orders a rated model's sellers.
+    ranked = endpoints(search(OfferingIndex(CINEMA), "generate a short cinematic video", seed=1))
+    assert ranked[:2] == ["https://v3.example/x402/seedance-2.5", "https://v2.example/seedance-2-5"]
+
+
 def test_a_prompt_writer_never_ranks_as_a_generator():
     ranked = endpoints(search(OfferingIndex(CINEMA), "generate a short cinematic video", seed=1, limit=10))
     assert "https://v4.example/v1/prompts/launch-teaser" not in ranked[:4]
