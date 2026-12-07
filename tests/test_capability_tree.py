@@ -787,6 +787,52 @@ def test_the_publish_endpoint_needs_the_gate_token_and_a_well_formed_body(db, mo
         assert ct.latest(conn, published_only=True)["version"] == v2
 
 
+def test_a_run_on_a_pruned_version_still_browses_and_an_unknown_id_says_what_exists(db, monkeypatch):
+    """w159: run 7ea691d7 started on v357, v357 was pruned while it ran, and
+    browse_services("search") answered 404 "no capability tree has been built"
+    for every node the run's own L0 listed."""
+    from starlette.applications import Starlette
+    from starlette.routing import Route
+    from starlette.testclient import TestClient
+
+    from crowdcode import server
+
+    with db() as conn:
+        [held] = _store(conn, 1, monkeypatch)
+        assert ct.publish_gated(conn, held, by="gate", evidence={}, now=NOW) == "published"
+        for i in range(ct.KEEP_VERSIONS + 2):
+            ct.store_version(conn, video_fixture(), fingerprint=f"n{i}", trigger="changed", now=NOW, stats={})
+        [current] = _store(conn, 1, monkeypatch)
+        assert ct.publish_gated(conn, current, by="gate", evidence={}, now=NOW) == "published"
+        ct.store_version(conn, video_fixture(), fingerprint="last", trigger="changed", now=NOW, stats={})
+        assert ct.get_version(conn, held) is None  # pruned once it stopped being current
+        conn.commit()
+    monkeypatch.setattr(server, "connect", db)
+    client = TestClient(Starlette(routes=[Route("/api/tree", server.capability_tree_route, methods=["GET"]),
+                                          Route("/api/tree/{entry}", server.capability_tree_route, methods=["GET"])]))
+
+    for asked in (held, 99_999):
+        node = client.get(f"/api/tree/video?version={asked}")
+        assert node.status_code == 200, node.text
+        assert node.json()["version"] == current and node.json()["requested_version"] == asked
+        assert f"tree v{current}" in node.json()["text"]
+        assert client.get(f"/api/tree/video.generate?version={asked}").status_code == 200
+        # The version itself is not passed off as another: a pinned caller learns it is gone.
+        whole = client.get(f"/api/tree?version={asked}")
+        assert whole.status_code == 404 and whole.json()["error_code"] == "unknown_version"
+        assert whole.json()["current_version"] == current
+    served = client.get(f"/api/tree/video?version={current}")
+    assert served.status_code == 200 and "requested_version" not in served.json()
+
+    # A leaf that does not exist names its node's real leaves; a node that does not, the top nodes.
+    leaf = client.get(f"/api/tree/video.token-data?version={held}")
+    assert leaf.status_code == 404 and leaf.json()["error_code"] == "unknown_node"
+    assert leaf.json()["node"] == "video" and "video.generate" in leaf.json()["known"]
+    assert "video.generate" in leaf.json()["error"]
+    nowhere = client.get("/api/tree/weather-on-mars")
+    assert nowhere.status_code == 404 and nowhere.json()["node"] is None and "video" in nowhere.json()["known"]
+
+
 # --- The standing media rule (C14) ---------------------------------------------------
 
 
