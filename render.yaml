@@ -82,7 +82,7 @@ services:
       - key: OPENAI_API_KEY
         sync: false
       - key: OPENAI_MODEL
-        value: gpt-5-mini
+        value: gpt-5.4-nano
       # Every model call the backend and the cron make, together, in one UTC day
       # (src/crowdcode/llm_budget.py); each job has its share of it.
       - key: CROWDCODE_LLM_DAILY_USD
@@ -105,7 +105,7 @@ services:
       - key: OPENAI_API_KEY
         sync: false
       - key: OPENAI_MODEL
-        value: gpt-5-mini
+        value: gpt-5.4-nano
       # The capability tree (src/crowdcode/capability_tree.py) classifies new
       # index resources with OPENAI_MODEL, capped at this much a day.
       - key: CROWDCODE_TREE_DAILY_BUDGET_USD

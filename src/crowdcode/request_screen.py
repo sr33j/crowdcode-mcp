@@ -40,7 +40,7 @@ SCREEN_TIMEOUT = 20.0
 #: once that share is spent (llm_budget.JOB_CAPS).
 SCREEN_JOB = "screen"
 FALLBACK_JOB = "screen_mini"
-FALLBACK_MODEL = "gpt-5-mini"
+FALLBACK_MODEL = "gpt-5.4-nano"
 
 ACCEPT = "accept"
 REJECT_REASONS = {
