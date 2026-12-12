@@ -183,7 +183,7 @@ def openai_chat(model: str | None = None) -> ChatFn | None:
         # Charged to search in the day's model budget (llm_budget): past its share
         # the call is refused and the search answers from retrieval alone.
         return _chat_json(settings, system, payload, model=chosen, usage=usage, timeout=CHAT_TIMEOUT_S,
-                          extra={"reasoning_effort": "minimal"}, job="search")
+                          extra={"reasoning_effort": "none"}, job="search")
 
     return chat
 

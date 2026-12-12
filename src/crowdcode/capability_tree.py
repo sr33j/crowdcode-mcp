@@ -417,11 +417,14 @@ ChatFn = Callable[[str, dict[str, Any], dict[str, Any]], dict[str, Any]]
 
 
 def openai_chat(settings: Settings, model: str, job: str = "tree") -> ChatFn:
-    """The backend's `_chat_json`, with minimal reasoning and the usage reported."""
+    """The backend's `_chat_json`, with the least reasoning and the usage reported.
+
+    "none", not "minimal": every model OpenAI still serves rejects "minimal" with
+    400 unsupported_value (the gpt-5 family that took it was retired 2026-12-11)."""
 
     def chat(system: str, payload: dict[str, Any], usage: dict[str, Any]) -> dict[str, Any]:
         return _chat_json(settings, system, payload, model=model, usage=usage,
-                          extra={"reasoning_effort": "minimal"}, job=job)
+                          extra={"reasoning_effort": "none"}, job=job)
 
     return chat
 
