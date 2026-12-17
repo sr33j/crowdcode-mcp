@@ -713,8 +713,8 @@ def test_a_runaway_loop_stops_at_the_hourly_burst_limit(screened, monkeypatch):
     assert "per hour" in loop["reason"]
     assert 0 < loop["retry_after_seconds"] <= 3600
     assert len(stub.calls) == 20  # refused before the model
-    # Past gpt-5.5's share (about 9 at $0.011) the rest were still screened, on gpt-5-mini.
-    assert {c["model"] for c in stub.calls} == {"gpt-5.5", "gpt-5-mini"}
+    # Past gpt-5.5's share (about 9 at $0.011) the rest were still screened, on the cheap model.
+    assert {c["model"] for c in stub.calls} == {"gpt-5.5", request_screen.FALLBACK_MODEL}
     # Requests filed over an hour ago do not count.
     conn.execute("update service_requests set created_at = created_at - interval '61 minutes'")
     conn.commit()

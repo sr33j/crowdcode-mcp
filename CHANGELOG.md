@@ -2,6 +2,12 @@
 
 ## Unreleased
 
+- **The backend's model calls work again after OpenAI retired gpt-5-mini (incident 2875dac3).** OpenAI shut gpt-5-mini down on 2026-12-11; from about 18:00 UTC every call answered `404 model_not_found`. Search answered from retrieval alone, and from midnight the cron's review summaries (286 of 286 calls) and capability tree (49 of 49) failed every run as `RuntimeError`. Backend and cron only; no schema change.
+  - The default model (`OPENAI_MODEL`, and the screen's fallback) is gpt-5.4-nano, about gpt-5-mini's price ($0.20 / $1.25 per million tokens against $0.25 / $2.00), so every job's share of the day's budget buys about as many calls as before. Its price, and gpt-5.4-mini's, are in the budget's table; an unpriced model is costed at the dearest row and would have starved every job.
+  - The tree's classifier and search ask for `reasoning_effort: "none"`. Every gpt-5.x model still served answers `400 unsupported_value` to `"minimal"`.
+  - A new first cron job, `models`, reads `GET /v1/models` (free) every hour and fails as `ModelRetired`, naming the setting, when a configured model is no longer listed, or as `ModelsNotConfigured` without a key. This retirement would have shown as `models: ModelRetired` at 19:00 UTC on 2026-12-11, not as two `RuntimeError`s six hours later.
+  - `render.yaml` sets `OPENAI_MODEL` to gpt-5.4-nano; the value on Render's two services must change with it.
+
 - **Directory search finds what it was asked for again (w163, SRI-226).** The nightly search check had been under its recall@3 floor of 0.6 on 4 of 5 nights (0.582 on 2026-12-06). Backend and evaluation set only; no schema change.
   - Media leaves no leaderboard rates (music, upscaling) tied at neutral quality, and price broke the tie before relevance: a $0.005 Suno status poll, drawn in as a producer and matched by nothing in the query, came first for "music generation", and a generator matched at 0.94 came 14th. Among unrated offerings the match now decides before price; a rated model's sellers still go best model, then delivery, then price.
   - A route whose probe URL still holds a template parameter (`/:postSlug`) is probed at the last URL a purchase of it succeeded at; without one, a 404 there is `placeholder_not_found`, which reliability counts as inconclusive. Drip's listed route had been `bad` since 2026-11-26 on three such 404s while its posts sold.

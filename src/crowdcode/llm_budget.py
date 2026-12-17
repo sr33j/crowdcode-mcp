@@ -51,7 +51,7 @@ JOB_CAPS: dict[str, float] = {
     "proposals": 0.15,  # one pass a day, placing only new requests (proposals.py)
     "miner": 0.12,      # the nightly demand miner, ~$0.09 a night (its own ledger caps it too)
     "screen": 0.10,     # request_service's screen: gpt-5.5, ~$0.010 a request, the first ~10 a day
-    "screen_mini": 0.03,  # past that share, gpt-5-mini at low effort, ~$0.0005 a request (w155)
+    "screen_mini": 0.03,  # past that share, the cheap model at low effort, ~$0.0005 a request (w155)
     "summaries": 0.03,  # review summaries, only for services with new reviews
     "tree_evolve": 0.02,
     OTHER: 0.0,
@@ -60,6 +60,9 @@ JOB_CAPS: dict[str, float] = {
 #: USD per million tokens (input, cached input, output). An unknown model is
 #: costed at the most expensive row, so the budget errs on the side of stopping.
 MODEL_PRICES: dict[str, tuple[float, float, float]] = {
+    "gpt-5.4-nano": (0.20, 0.02, 1.25),
+    "gpt-5.4-mini": (0.75, 0.075, 4.50),
+    # Retired by OpenAI on 2026-12-11; kept so old ledger days still cost right.
     "gpt-5-nano": (0.05, 0.005, 0.40),
     "gpt-5-mini": (0.25, 0.025, 2.00),
     "gpt-5": (1.25, 0.125, 10.00),

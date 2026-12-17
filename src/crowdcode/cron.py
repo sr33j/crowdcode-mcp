@@ -608,6 +608,13 @@ def error_label(error: BaseException) -> str:
     return label[:80]
 
 
+def run_models(now: datetime) -> None:
+    """Every configured model is one OpenAI still serves (openai_models; free)."""
+    from crowdcode import openai_models
+
+    print(f"models: {json.dumps(openai_models.check())}")
+
+
 def run_index_sweep(now: datetime) -> None:
     services_index.run_sweep(connect, now)
 
@@ -642,6 +649,8 @@ def run_capability_tree(now: datetime) -> None:
 
 def jobs() -> tuple:
     return (
+        # First and free: a retired model fails here by name, not as RuntimeError later.
+        run_models,
         run_agent_listings,
         # Before the model-backed jobs, so a slow model call never delays the probes.
         run_index_sweep,

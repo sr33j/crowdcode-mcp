@@ -38,7 +38,9 @@ class Settings:
     # fixtures org filed 11 in one hour on 2026-12-03.
     request_burst_per_hour: int = 60
     openai_api_key: str | None = None
-    openai_model: str = "gpt-5-mini"
+    # OpenAI retired gpt-5-mini on 2026-12-11 (404 model_not_found); its
+    # successor at about the same price is gpt-5.4-nano (openai_models.py).
+    openai_model: str = "gpt-5.4-nano"
     # The service-proposal job groups every request at once into general
     # services, so it gets a more capable model.
     proposal_model: str = "gpt-5.5"
@@ -125,8 +127,7 @@ def get_settings() -> Settings:
             os.environ.get("CROWDCODE_REQUEST_BURST_PER_HOUR", "60")
         ),
         openai_api_key=os.environ.get("OPENAI_API_KEY", "").strip() or None,
-        openai_model=os.environ.get("OPENAI_MODEL", "gpt-5-mini").strip()
-        or "gpt-5-mini",
+        openai_model=os.environ.get("OPENAI_MODEL", "").strip() or "gpt-5.4-nano",
         proposal_model=os.environ.get("CROWDCODE_PROPOSAL_MODEL", "").strip() or "gpt-5.5",
         find_model=os.environ.get("CROWDCODE_FIND_MODEL", "").strip(),
         openai_base_url=os.environ.get(
