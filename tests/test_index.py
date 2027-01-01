@@ -24,7 +24,7 @@ from psycopg.rows import dict_row
 
 from crowdcode import index
 from crowdcode.index_feeds import (
-    BASE, SOLANA, TEMPO, USER_AGENT, caip2, fetch_bazaar, fetch_mpp, parse_bazaar_item,
+    BASE, SOLANA, TEMPO, USER_AGENT, caip2, fetch_bazaar, fetch_dexter, fetch_mpp, parse_bazaar_item,
     parse_mpp_catalog, route,
 )
 from crowdcode.index_probe import ProbeResult, ProbeTarget, probe, read_challenge, request_body
@@ -288,7 +288,7 @@ class Fixture:
     """A feed and a seller on one local server."""
 
     def __init__(self) -> None:
-        self.mode = {"price": "10000", "payee": PAYEE_A, "down": False}
+        self.mode = {"price": "10000", "payee": PAYEE_A, "down": False, "dexter_down": False}
         # Extra GET routes served verbatim: other feeds, model catalogs.
         self.pages: dict[str, object] = {}
         self.requests: list[dict] = []
@@ -318,6 +318,20 @@ class Fixture:
                     return self._send(200, fixture.pages[path])
                 if path == "/feeds/mpp":
                     return self._send(200, {"services": []})
+                if path == "/feeds/dexter":
+                    if fixture.mode["dexter_down"]:
+                        # What x402.dexter.cash answered from 2027-01-01 12:01: Cloudflare's
+                        # own 502 page for an unreachable origin (incident 0a9fbee2).
+                        data = b"error code: 502"
+                        self.send_response(502)
+                        self.send_header("content-type", "text/plain; charset=UTF-8")
+                        self.send_header("server", "cloudflare")
+                        self.send_header("content-length", str(len(data)))
+                        self.end_headers()
+                        self.wfile.write(data)
+                        return
+                    return self._send(200, {"items": [bazaar_item(f"{fixture.origin}/dexter-tool")],
+                                            "pagination": {"total": 1}})
                 fixture.requests.append({"method": self.command, "path": path, "body": body,
                                          "ua": self.headers.get("user-agent"),
                                          "ctype": self.headers.get("content-type")})
@@ -339,12 +353,15 @@ class Fixture:
             bazaar_item(f"{self.origin}/self-test", payers=1),
         ]
 
-    def feeds(self, fail_bazaar=False):
+    def feeds(self, fail_bazaar=False, dexter=False):
         def bazaar(client):
             if fail_bazaar:
                 raise RuntimeError("feed down")
             return fetch_bazaar(client, f"{self.origin}/feeds/bazaar")
-        return {"bazaar": bazaar, "mpp": lambda client: fetch_mpp(client, f"{self.origin}/feeds/mpp")}
+        feeds = {"bazaar": bazaar, "mpp": lambda client: fetch_mpp(client, f"{self.origin}/feeds/mpp")}
+        if dexter:
+            feeds["dexter"] = lambda client: fetch_dexter(client, f"{self.origin}/feeds/dexter")
+        return feeds
 
 
 class NoModel:
@@ -486,13 +503,16 @@ def test_a_seller_changing_price_then_payee_then_going_down_is_flagged_and_reviv
         fixture.server.shutdown()
 
 
-def test_a_failing_feed_does_not_stop_the_others_and_the_job_raises(db):
+def test_a_failing_feed_does_not_stop_the_others_and_the_job_raises_once_it_is_stale(db):
     fixture = Fixture()
     t0 = datetime(2026, 11, 10, 6, 0, tzinfo=UTC)
     try:
-        index.run_sweep(db, t0, feeds=fixture.feeds(), **OFFLINE)
+        # A feed that has never been read fails the job at once.
         with pytest.raises(index.IndexJobError, match="bazaar"):
-            index.run_sweep(db, t0 + timedelta(days=1), feeds=fixture.feeds(fail_bazaar=True), **OFFLINE)
+            index.run_sweep(db, t0 - timedelta(days=1), feeds=fixture.feeds(fail_bazaar=True), **OFFLINE)
+        index.run_sweep(db, t0, feeds=fixture.feeds(), **OFFLINE)
+        stats = index.run_sweep(db, t0 + timedelta(days=1), feeds=fixture.feeds(fail_bazaar=True), **OFFLINE)
+        assert stats["failed"] == {"bazaar": "RuntimeError: feed down"} and "bazaar" in stats["retrying"]
         with db() as conn:
             sweeps = {(r["source"], r["ok"]) for r in conn.execute(
                 "select source, ok from index_sweeps where started_at >= %s", (t0 + timedelta(days=1),)).fetchall()}
@@ -500,8 +520,55 @@ def test_a_failing_feed_does_not_stop_the_others_and_the_job_raises(db):
             # Yesterday's Bazaar evidence is kept, not wiped, when today's read failed.
             paid = conn.execute("select * from index_resources where route_template = %s", (f"{fixture.origin}/paid",)).fetchone()
             assert paid["tracked"] and paid["bazaar_payers_30d"] == 12 and "bazaar" in paid["sources"]
-            # A feed swept less than a day ago is not read again.
-        assert index.run_sweep(db, t0 + timedelta(days=1, hours=2), feeds=fixture.feeds(), **OFFLINE)["due"] == ["bazaar"]
+        # A feed swept less than a day ago is not read again; the failed one is, every hour.
+        assert index.run_sweep(db, t0 + timedelta(days=1, hours=1), feeds=fixture.feeds(fail_bazaar=True),
+                               **OFFLINE)["due"] == ["bazaar"]
+        # Once its last good read is older than FEED_STALE_AFTER, the job raises.
+        with pytest.raises(index.IndexJobError, match="bazaar"):
+            index.run_sweep(db, t0 + index.FEED_STALE_AFTER + timedelta(minutes=1), feeds=fixture.feeds(fail_bazaar=True),
+                            **OFFLINE)
+    finally:
+        fixture.server.shutdown()
+
+
+def test_a_third_party_feed_502ing_for_a_few_hours_does_not_fail_the_job(db, monkeypatch):
+    """Incident 0a9fbee2 (2027-01-01): x402.dexter.cash answered Cloudflare's 502
+    from 12:01 UTC. Its listings were kept and every other feed was read, but the
+    job raised on the first two hourly runs and the cron watchdog opened an
+    incident an hour into a third party's outage. The hours follow production:
+    dexter's last good read at 15:04, due again after SWEEP_EVERY, failing at
+    12:01 and 13:01, and stale (as /api/index/health says) after 17:04."""
+    import time
+    monkeypatch.setattr(time, "sleep", lambda seconds: None)  # _get_json's retry backoff
+    fixture = Fixture()
+    t0 = datetime(2026, 12, 31, 15, 4, tzinfo=UTC)
+    try:
+        index.run_sweep(db, t0, feeds=fixture.feeds(dexter=True), **OFFLINE)
+        fixture.mode["dexter_down"] = True
+        first_due = t0 + index.SWEEP_EVERY + timedelta(minutes=57)   # 2027-01-01 12:01
+        for hour in range(5):                                           # 12:01 … 16:01
+            stats = index.run_sweep(db, first_due + timedelta(hours=hour), feeds=fixture.feeds(dexter=True), **OFFLINE)
+            assert "dexter" in stats["due"] and "HTTP 502" in stats["failed"]["dexter"], stats
+            assert stats["retrying"]["dexter"]["last_ok_at"].startswith("2026-12-31T15:04")
+        with db() as conn:
+            # The failed read is on record for /api/index/health, and dexter's listing is kept.
+            last = conn.execute("select ok, error from index_sweeps where source = 'dexter' order by started_at desc limit 1").fetchone()
+            assert not last["ok"] and "HTTP 502" in last["error"]
+            tool = conn.execute("select sources from index_resources where route_template = %s",
+                                (f"{fixture.origin}/dexter-tool",)).fetchone()
+            assert tool and "dexter" in tool["sources"]
+            assert index.health(conn, first_due + timedelta(hours=4))["stale_sources"] == []
+        # Past FEED_STALE_AFTER the index is stale, and the job says so.
+        stale_at = first_due + timedelta(hours=5)                        # 17:01, 25h57m — not yet
+        index.run_sweep(db, stale_at, feeds=fixture.feeds(dexter=True), **OFFLINE)
+        with pytest.raises(index.IndexJobError, match=r"dexter \(FeedError: .*HTTP 502\)"):
+            index.run_sweep(db, stale_at + timedelta(hours=1), feeds=fixture.feeds(dexter=True), **OFFLINE)
+        with db() as conn:
+            assert index.health(conn, stale_at + timedelta(hours=1, minutes=5))["stale_sources"] == ["dexter"]
+        # When dexter answers again the job passes.
+        fixture.mode["dexter_down"] = False
+        stats = index.run_sweep(db, stale_at + timedelta(hours=2), feeds=fixture.feeds(dexter=True), **OFFLINE)
+        assert stats["failed"] == {} and "retrying" not in stats
     finally:
         fixture.server.shutdown()
 
