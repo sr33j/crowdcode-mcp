@@ -9,8 +9,11 @@ Three jobs, all run by ``crowdcode-cron`` every hour (cron.jobs):
     every reviewed endpoint. Listings are merged into ``index_resources`` by
     ``(method, route template)``, marked ``tracked`` per C1 and linked to one
     ``services`` row each (created with ``created_from_review = false`` when
-    none exists). One feed failing does not stop the others; the job then
-    raises, so the cron status shows it.
+    none exists). One feed failing does not stop the others, and its listings
+    from the last good read are kept. A failed read is retried every hour; the
+    job raises, so the cron status shows it, once that feed is stale
+    (FEED_STALE_AFTER, the same line /api/index/health draws), or at once for
+    a feed that has never been read.
 
 ``index_purchases``
     Records every gateway-attested purchase as an observation, and links
@@ -81,6 +84,11 @@ INTERNAL_SOURCES = ("hosted", "gateway", "reviewed")
 SOURCE_ORDER = (*FEED_SOURCES, *INTERNAL_SOURCES)
 
 SWEEP_EVERY = timedelta(hours=20)
+# A feed whose last good read is older than this is stale: /api/index/health
+# says so, and a failed read fails the job. Until then a failed read is retried
+# each hour and is not a job failure: a third party's 502 for an hour is not an
+# incident (dexter, 2027-01-01, incident 0a9fbee2).
+FEED_STALE_AFTER = timedelta(hours=26)
 # A day, less the drift of an hourly cron that starts a few minutes late.
 PROBE_EVERY = timedelta(hours=23)
 DEAD_FAILURES = 3
@@ -847,6 +855,13 @@ def run_sweep(connect: Callable[[], Any], now: datetime, *, feeds: dict[str, Cal
             stats["prior_failures"] = prior_failures
             if not priors:
                 failures["quality priors"] = ", ".join(f"{b}: {e}" for b, e in prior_failures.items())
+    # A feed read that failed while its last good read is still fresh is retried
+    # next hour; its listings are kept meanwhile. It fails the job once stale.
+    retrying = {s: e for s, e in failures.items()
+                if s in last and s in FEED_SOURCES and now - last[s] < FEED_STALE_AFTER}
+    if retrying:
+        stats["retrying"] = {s: {"error": e, "last_ok_at": last[s].isoformat()} for s, e in retrying.items()}
+    failures = {s: e for s, e in failures.items() if s not in retrying}
     print(f"index sweep: {json.dumps(stats, default=str)}")
     if failures:
         raise IndexJobError("index sweep failed for " + ", ".join(f"{s} ({e})" for s, e in failures.items()))
@@ -1248,7 +1263,7 @@ def health(conn: psycopg.Connection, now: datetime) -> dict[str, Any]:
     ).fetchone()
     tracked = counts["tracked"]
     share = round(counts["probed_24h"] / tracked, 4) if tracked else None
-    stale = [s["source"] for s in sources if s["source"] in FEED_SOURCES and (s["age_hours"] is None or s["age_hours"] > 26)]
+    stale = [s["source"] for s in sources if s["source"] in FEED_SOURCES and (s["age_hours"] is None or s["age_hours"] > FEED_STALE_AFTER.total_seconds() / 3600)]
     return {
         "ok": bool(tracked) and share is not None and share >= 0.95 and not stale,
         "generated_at": now.isoformat(),
